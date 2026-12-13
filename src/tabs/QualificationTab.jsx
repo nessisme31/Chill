@@ -245,13 +245,13 @@ export default function QualificationTab({ battle, judges, djs, speakers, crews,
   body{background:#000;color:#fff;font-family:'Arial Black',Arial,sans-serif;display:flex;flex-direction:column;aspect-ratio:16/9}
 
   /* ── Header compact pour écran 16/9 ── */
-  .hdr{position:relative;display:flex;align-items:center;height:13vh;padding:1.4vh 2.2vw;flex-shrink:0}
+  .hdr{--logo-safe:clamp(130px,15vw,240px);position:relative;display:flex;align-items:center;column-gap:var(--logo-safe);height:13vh;padding:1.4vh 2.2vw;flex-shrink:0}
   .hdr-a,.hdr-b{flex:1;display:flex;justify-content:center;min-width:0}
   .hdr-a .lbl,.hdr-b .lbl{width:100%;display:flex;align-items:center;justify-content:center;padding:1vh 2vw}
   .hdr-a .lbl{background:#fff}
   .hdr-a .lbl span{font-size:clamp(20px,3.1vw,56px);font-weight:900;color:#000;text-transform:uppercase;letter-spacing:clamp(1px,.2vw,3px)}
-  .hdr-logo{position:absolute;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none}
-  .hdr-logo img{height:clamp(90px,16vh,230px);max-width:15vw;object-fit:contain}
+  .hdr-logo{position:absolute;left:50%;top:0;transform:translateX(-50%);width:var(--logo-safe);height:100%;display:flex;align-items:center;justify-content:center;padding:0 12px;background:#000;text-align:center;pointer-events:none;z-index:3}
+  .hdr-logo img{height:clamp(90px,16vh,230px);max-width:100%;object-fit:contain}
   .hdr-b .lbl{background:#cc0000}
   .hdr-b .lbl span{font-size:clamp(20px,3.1vw,56px);font-weight:900;color:#fff;text-transform:uppercase;letter-spacing:clamp(1px,.2vw,3px)}
 
@@ -365,11 +365,11 @@ export default function QualificationTab({ battle, judges, djs, speakers, crews,
     const sideWidth = el.clientWidth || Math.floor(window.innerWidth / 2);
     const currentNameWidth = Math.max(44, sideWidth * .68 / Math.max(cur.length, 1));
     const nextNameWidth = Math.max(44, sideWidth * .34);
-    const currentMax = Math.max(20, Math.min(44, sideWidth * .072));
-    const nextMax = Math.max(10, Math.min(18, sideWidth * .032));
+    const currentMax = Math.max(26, Math.min(44, sideWidth * .072));
+    const nextMax = Math.max(16, Math.min(24, sideWidth * .032));
 
     const rows = cur.map(t => {
-      const nameSize = fitFontSize(t.name, currentMax, 10, currentNameWidth);
+      const nameSize = fitFontSize(t.name, currentMax, 16, currentNameWidth);
       return '<div class="brow ' + (isA?'brow-a':'brow-b') + '">' +
         '<span class="bstk-' + (isA?'a':'b') + '">' + escapeHtml(t.sticker) + '</span>' +
         '<span class="bnm-' + (isA?'a':'b') + '" style="font-size:' + nameSize + 'px">' + escapeHtml(t.name) + '</span>' +
@@ -381,7 +381,7 @@ export default function QualificationTab({ battle, judges, djs, speakers, crews,
       suivre = '<div class="st">À SUIVRE</div><div class="sl">' +
         upcoming.map(pair => {
           const teamCells = pair.map((t, teamIndex) => {
-            const nameSize = fitFontSize(t.name, nextMax, 8, Math.max(30, sideWidth * .68 / pair.length));
+            const nameSize = fitFontSize(t.name, nextMax, 11, Math.max(30, sideWidth * .68 / pair.length));
             return '<div class="si-team"><span class="stk-' + (isA?'a':'b') + '">' + escapeHtml(t.sticker) + '</span><span class="si-name" style="font-size:' + nameSize + 'px">' + escapeHtml(t.name) + '</span></div>' +
               (teamIndex < pair.length - 1 ? '<span class="si-vs">VS</span>' : '');
           }).join('');
