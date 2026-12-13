@@ -261,22 +261,27 @@ export default function QualificationTab({ battle, judges, djs, speakers, crews,
   .side-a{border-right:clamp(2px,.2vw,3px) solid #fff}
 
   /* ── Battle box — dimensionné pour tenir en 16/9 ── */
-  .bx-a,.bx-b{display:flex;flex-direction:column;gap:.7vh;margin-bottom:1.5vh;flex-shrink:0}
+  .current-box{border:clamp(1px,.18vw,3px) solid #fff;padding:1.1vh 1.2vw;margin-bottom:1.5vh;flex-shrink:0}
+  .now-title{font-size:clamp(10px,.9vw,18px);font-weight:900;letter-spacing:.08em;text-transform:uppercase;text-align:center;color:#fff;margin-bottom:1.1vh}
+  .bx-a,.bx-b{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.5vw;flex-shrink:0}
   .brow{display:flex;align-items:center;justify-content:center;gap:1vw;padding:1.5vh 1.3vw;min-height:7vh;overflow:hidden}
   .brow-a{background:#fff}
   .brow-b{background:#cc0000}
-  .bstk-a{font-size:clamp(11px,1.15vw,18px);font-weight:900;color:#888;flex-shrink:0;min-width:clamp(24px,2.2vw,36px)}
-  .bstk-b{font-size:clamp(11px,1.15vw,18px);font-weight:900;color:rgba(255,255,255,.5);flex-shrink:0;min-width:clamp(24px,2.2vw,36px)}
-  .bnm-a,.bnm-b{font-size:clamp(18px,2.45vw,44px);font-weight:900;text-transform:uppercase;letter-spacing:1px;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bstk-a,.bstk-b{flex:0 0 auto;font-size:clamp(10px,.9vw,16px);font-weight:900;line-height:1;color:#777;max-width:22%;text-align:right}
+  .bstk-b{color:rgba(255,255,255,.58)}
+  .bnm-a,.bnm-b{min-width:0;max-width:72%;font-weight:900;text-transform:uppercase;letter-spacing:1px;line-height:1;text-align:center;overflow-wrap:anywhere;word-break:break-word}
   .bnm-a{color:#000}.bnm-b{color:#fff}
 
   /* ── À suivre ── */
   .st{font-size:clamp(9px,.75vw,12px);font-weight:700;letter-spacing:clamp(1px,.2vw,3px);text-transform:uppercase;color:#fff;margin-bottom:.7vh;flex-shrink:0;text-align:center}
   .sl{display:flex;flex-direction:column;gap:var(--next-gap);overflow:hidden;flex:1;min-height:0}
-  .si-a,.si-b{border:clamp(1px,.12vw,2px) solid;padding:var(--next-pad-y) .7vw;font-size:var(--next-font);font-weight:700;text-transform:uppercase;letter-spacing:.2px;text-align:left;line-height:1.08;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .remaining{flex-shrink:0;text-align:center;color:#fff;font-size:clamp(9px,.75vw,14px);font-weight:800;letter-spacing:.4px;margin-top:.7vh}
+  .si-a,.si-b{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:.65vw;border:clamp(1px,.12vw,2px) solid;padding:var(--next-pad-y) .7vw;font-weight:700;text-transform:uppercase;letter-spacing:.2px;line-height:1.02;overflow:hidden}
   .si-a{border-color:#fff;color:#fff}.si-b{border-color:#cc0000;color:#cc0000}
-  .stk-a{color:#555;font-size:.85em}.stk-b{color:#8b0000;font-size:.85em}
+  .si-team{display:flex;align-items:baseline;justify-content:center;gap:.38vw;min-width:0;text-align:center;overflow-wrap:anywhere;word-break:break-word}
+  .si-name{min-width:0;text-align:center;overflow-wrap:anywhere;word-break:break-word}
+  .si-vs{font-size:clamp(10px,.92vw,18px);font-weight:900;line-height:1;opacity:.82;text-align:center}
+  .stk-a{color:#777;font-size:.72em;font-weight:900;flex:0 0 auto}.stk-b{color:#ff8b8b;font-size:.72em;font-weight:900;flex:0 0 auto}
+  .remaining{flex-shrink:0;text-align:center;color:#fff;font-size:clamp(9px,.75vw,14px);font-weight:800;letter-spacing:.4px;margin-top:.7vh;text-transform:uppercase}
 
   .fin-a,.fin-b{font-size:clamp(18px,2.5vw,38px);font-weight:900;text-transform:uppercase;text-align:center;padding:4vh 0;flex:1}
   .fin-a{color:#1a1a1a}.fin-b{color:#4d0000}
@@ -312,6 +317,23 @@ export default function QualificationTab({ battle, judges, djs, speakers, crews,
   let pairsB = makePairs(crewsB);
   let iA = ${idxA}, iB = ${idxB};
 
+  const escapeHtml = (value) => String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/\"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+
+  const fitFontSize = (value, maxSize, minSize, maxWidth) => {
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d');
+    const text = String(value || '');
+    context.font = '900 ' + maxSize + 'px Arial Black, Arial, sans-serif';
+    const measured = context.measureText(text).width;
+    if (!measured || measured <= maxWidth) return maxSize;
+    return Math.max(minSize, Math.floor(maxSize * maxWidth / measured));
+  };
+
   function renderSide(side, pairs, idx) {
     const el = document.getElementById('side' + side);
     const isA = side === 'A';
@@ -325,7 +347,7 @@ export default function QualificationTab({ battle, judges, djs, speakers, crews,
     }
     const cur = pairs[idx];
     const upcoming = pairs.slice(idx + 1, idx + 14);
-    const remaining = Math.max(0, pairs.length - (idx + 1 + upcoming.length));
+    const remainingCrews = pairs.slice(idx + 1).reduce((total, pair) => total + pair.length, 0);
 
     // Les rectangles À SUIVRE reprennent une taille confortable quand il reste
     // peu de battles et se resserrent uniquement lorsque les 13 lignes sont utilisées.
@@ -339,32 +361,42 @@ export default function QualificationTab({ battle, judges, djs, speakers, crews,
     el.style.setProperty('--next-font', density.font);
     el.style.setProperty('--next-gap', density.gap);
 
-    const rows = cur.map(t =>
-      '<div class="brow ' + (isA?'brow-a':'brow-b') + '">' +
-      '<span class="bstk-' + (isA?'a':'b') + '">' + t.sticker + '</span>' +
-      '<span class="bnm-' + (isA?'a':'b') + '">' + t.name + '</span>' +
-      '</div>'
-    ).join('');
+    const sideWidth = el.clientWidth || Math.floor(window.innerWidth / 2);
+    const currentNameWidth = Math.max(44, sideWidth * .68 / Math.max(cur.length, 1));
+    const nextNameWidth = Math.max(44, sideWidth * .34);
+    const currentMax = Math.max(20, Math.min(44, sideWidth * .072));
+    const nextMax = Math.max(10, Math.min(18, sideWidth * .032));
+
+    const rows = cur.map(t => {
+      const nameSize = fitFontSize(t.name, currentMax, 10, currentNameWidth);
+      return '<div class="brow ' + (isA?'brow-a':'brow-b') + '">' +
+        '<span class="bstk-' + (isA?'a':'b') + '">' + escapeHtml(t.sticker) + '</span>' +
+        '<span class="bnm-' + (isA?'a':'b') + '" style="font-size:' + nameSize + 'px">' + escapeHtml(t.name) + '</span>' +
+        '</div>';
+    }).join('');
 
     let suivre = '';
     if (upcoming.length) {
       suivre = '<div class="st">À SUIVRE</div><div class="sl">' +
-        upcoming.map(pair =>
-          '<div class="si-' + (isA?'a':'b') + '">' +
-          pair.map(t => '<span class="stk-' + (isA?'a':'b') + '">' + t.sticker + '</span> ' + t.name).join(' <span style="opacity:.5">vs</span> ') +
-          '</div>'
-        ).join('') + '</div>';
+        upcoming.map(pair => {
+          const teamCells = pair.map((t, teamIndex) => {
+            const nameSize = fitFontSize(t.name, nextMax, 8, Math.max(30, sideWidth * .68 / pair.length));
+            return '<div class="si-team"><span class="stk-' + (isA?'a':'b') + '">' + escapeHtml(t.sticker) + '</span><span class="si-name" style="font-size:' + nameSize + 'px">' + escapeHtml(t.name) + '</span></div>' +
+              (teamIndex < pair.length - 1 ? '<span class="si-vs">VS</span>' : '');
+          }).join('');
+          return '<div class="si-' + (isA?'a':'b') + '" style="grid-template-columns:repeat(' + (pair.length * 2 - 1) + ',minmax(0,1fr))">' + teamCells + '</div>';
+        }).join('') + '</div>';
     }
 
-    const remainingLabel = remaining > 0
-      ? '<div class="remaining">' + remaining + ' battle' + (remaining > 1 ? 's' : '') + ' suivant' + (remaining > 1 ? 's' : '') + '</div>'
-      : '';
+    const remainingLabel = '<div class="remaining">' + remainingCrews + ' CREW EN SUIVANT</div>';
 
     el.innerHTML =
-      '<div class="bx-' + (isA?'a':'b') + '">' + rows + '</div>' +
+      '<div class="current-box">' +
+        '<div class="now-title">MAINTENANT DANS LE CERCLE</div>' +
+        '<div class="bx-' + (isA?'a':'b') + '" style="grid-template-columns:repeat(' + cur.length + ',minmax(0,1fr))">' + rows + '</div>' +
+      '</div>' +
       suivre +
-      remainingLabel +
-      '<div class="ctr">' + (idx+1) + ' / ' + pairs.length + '</div>';
+      remainingLabel;
   }
 
   const ch = new BroadcastChannel('citc_qualif_${battle.id}');
