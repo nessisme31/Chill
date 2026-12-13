@@ -3,7 +3,9 @@ import { supabase } from '../lib/supabase'
 import { crewDisplay } from '../lib/countries'
 
 export default function Top16Tab({ battle, judges, crews }) {
+  const topSize = Number(battle.top_size) === 32 ? 32 : 16
   const [scores,           setScores]           = useState({})
+  const [scoreDrafts,      setScoreDrafts]      = useState({})
   const [view,             setView]             = useState('scores') // 'scores' | 'ranking'
   const [scoringCypher,    setScoringCypher]    = useState('A')      // cypher sélectionné en notation
   const [judgeAssignments, setJudgeAssignments] = useState({})       // { judgeId: 'A' | 'B' }
@@ -17,18 +19,22 @@ export default function Top16Tab({ battle, judges, crews }) {
   const [publishedAt,      setPublishedAt]      = useState(null)
   const [selectedWaiting,  setSelectedWaiting]  = useState(new Set())
 
-  useEffect(() => { loadData() }, [battle.id])
+  useEffect(() => { loadData() }, [battle.id, battle.top_size])
 
   const loadData = async () => {
     // Scores
     const { data: sData } = await supabase.from('top16_scores').select('*').eq('battle_id', battle.id)
     if (sData) {
       const map = {}
+      const drafts = {}
       sData.forEach(s => {
         if (!map[s.crew_id]) map[s.crew_id] = {}
+        if (!drafts[s.crew_id]) drafts[s.crew_id] = {}
         map[s.crew_id][s.judge_id] = s.score
+        drafts[s.crew_id][s.judge_id] = s.score == null ? '' : String(s.score).replace('.', ',')
       })
       setScores(map)
+      setScoreDrafts(drafts)
     }
     // Statut validation
     const { data: bData } = await supabase.from('battles').select('top16_validated').eq('id', battle.id).single()
@@ -67,7 +73,7 @@ export default function Top16Tab({ battle, judges, crews }) {
   [crews, scores])
 
   const guestCount         = guests.length
-  const regularSpotsNeeded = Math.max(0, 16 - guestCount)
+  const regularSpotsNeeded = Math.max(0, topSize - guestCount)
 
   // Zone verte (auto) / zone orange (attente)
   const { autoQualified, waitingList, spotsForWaiting } = useMemo(() => {
@@ -88,14 +94,14 @@ export default function Top16Tab({ battle, judges, crews }) {
     return { autoQualified: aboveCut, waitingList: atCut, spotsForWaiting: spots }
   }, [crewsRanked, regularSpotsNeeded])
 
-  // Équipes hors TOP 16 (éliminées)
+  // Équipes hors TOP ${topSize} (éliminées)
   const eliminatedCrews = useMemo(() => {
     const qualifiedIds = new Set([...autoQualified.map(c => c.id), ...waitingList.map(c => c.id)])
     return crewsRanked.filter(c => !qualifiedIds.has(c.id))
   }, [crewsRanked, autoQualified, waitingList])
 
-  // Les 16 finaux pour le bracket
-  const final16 = useMemo(() => {
+  // Les équipes finales pour le bracket
+  const finalTeams = useMemo(() => {
     const guestEntries = guests.map(g => ({
       id: 'g_' + g.id, name: g.name,
       member1: g.member1 || '', member2: g.member2 || '',
@@ -110,12 +116,46 @@ export default function Top16Tab({ battle, judges, crews }) {
 
   const canSendToBracket =
     (spotsForWaiting === 0 || selectedWaiting.size >= spotsForWaiting) &&
-    final16.length >= 16
+    finalTeams.length >= topSize
 
-  // ── Notation (0–10)
-  const updateScore = async (crewId, judgeId, val) => {
-    const num = val === '' ? null : Math.min(10, Math.max(0, parseFloat(val) || 0))
+  // ── Notation (0–10 par demi-point)
+  const scoreKey = (crewId, judgeId) => `${crewId}:${judgeId}`
+
+  const handleScoreChange = (crewId, judgeId, value) => {
+    const cleaned = String(value).replace(/[^0-9,.]/g, '')
+    setScoreDrafts(prev => ({
+      ...prev,
+      [crewId]: { ...(prev[crewId] || {}), [judgeId]: cleaned },
+    }))
+  }
+
+  const saveScore = async (crewId, judgeId) => {
+    const raw = String(scoreDrafts[crewId]?.[judgeId] ?? '').trim().replace(',', '.')
+    if (raw === '') {
+      setScores(prev => ({ ...prev, [crewId]: { ...(prev[crewId] || {}), [judgeId]: null } }))
+      setSaving(true)
+      const { error } = await supabase.from('top16_scores').upsert({
+        battle_id: battle.id, crew_id: crewId, judge_id: judgeId, score: null,
+      }, { onConflict: 'battle_id,crew_id,judge_id' })
+      if (error) alert('Impossible d’enregistrer la note : ' + error.message)
+      setSaving(false)
+      return
+    }
+
+    const parsed = Number(raw)
+    const isHalfPoint = Number.isFinite(parsed) && parsed >= 0 && parsed <= 10 && Math.abs(parsed * 2 - Math.round(parsed * 2)) < 1e-9
+    if (!isHalfPoint) {
+      alert('La note doit être comprise entre 0 et 10, par pas de 0,5.')
+      setScoreDrafts(prev => ({
+        ...prev,
+        [crewId]: { ...(prev[crewId] || {}), [judgeId]: scores[crewId]?.[judgeId] == null ? '' : String(scores[crewId][judgeId]).replace('.', ',') },
+      }))
+      return
+    }
+
+    const num = Math.round(parsed * 2) / 2
     setScores(prev => ({ ...prev, [crewId]: { ...(prev[crewId] || {}), [judgeId]: num } }))
+    setScoreDrafts(prev => ({ ...prev, [crewId]: { ...(prev[crewId] || {}), [judgeId]: String(num).replace('.', ',') } }))
     setSaving(true)
     const { error } = await supabase.from('top16_scores').upsert({
       battle_id: battle.id, crew_id: crewId, judge_id: judgeId, score: num,
@@ -197,7 +237,7 @@ export default function Top16Tab({ battle, judges, crews }) {
     })
 
     const ranking = crewsRanked.map((team, index) => serializeTeam(team, index + 1))
-    const top16Published = final16.map((team, index) => serializeTeam(team, index + 1))
+    const topPublished = finalTeams.map((team, index) => serializeTeam(team, index + 1))
     const timestamp = new Date().toISOString()
 
     const { error } = await supabase.from('published_battles').upsert({
@@ -209,7 +249,8 @@ export default function Top16Tab({ battle, judges, crews }) {
       published_at: publishedAt || timestamp,
       updated_at: timestamp,
       ranking,
-      top16: top16Published,
+      top16: topPublished,
+      top_size: topSize,
       bracket: bracketRows || [],
     }, { onConflict: 'battle_id' })
 
@@ -245,21 +286,21 @@ export default function Top16Tab({ battle, judges, crews }) {
     setSending(true)
     setBracketSent(false)
 
-    // Supprimer les slots R1 existants
+    // Supprimer les anciens slots de toutes les manches avant de régénérer
     const { error: delErr } = await supabase
       .from('bracket_slots').delete()
-      .eq('battle_id', battle.id).eq('round', 1)
+      .eq('battle_id', battle.id)
 
     if (delErr) {
       alert('Erreur suppression anciens slots : ' + delErr.message)
       setSending(false); return
     }
 
-    // Seeding : #1 vs #16, #2 vs #15, …, #8 vs #9
+    // Seeding : #1 vs #${topSize}, #2 vs #${topSize - 1}, etc.
     const inserts = []
-    for (let i = 0; i < 8; i++) {
-      const teamA = final16[i]
-      const teamB = final16[15 - i]
+    for (let i = 0; i < topSize / 2; i++) {
+      const teamA = finalTeams[i]
+      const teamB = finalTeams[topSize - 1 - i]
       const match = i + 1
       ;[{ t: teamA, pos: 1 }, { t: teamB, pos: 2 }].forEach(({ t, pos }) => {
         inserts.push({
@@ -294,7 +335,7 @@ export default function Top16Tab({ battle, judges, crews }) {
     <div>
       {/* En-tête */}
       <div className="flex-between" style={{ marginBottom: 20 }}>
-        <div className="title-sm">TOP 16 — Notation finale</div>
+        <div className="title-sm">TOP {topSize} — Notation finale</div>
         <div className="flex" style={{ gap: 8 }}>
           {saving && <span className="caption">Enregistrement…</span>}
 
@@ -412,10 +453,13 @@ export default function Top16Tab({ battle, judges, crews }) {
                             {judgesForCypher.map(j => (
                               <td key={j.id} style={{ textAlign: 'center' }}>
                                 <input
-                                  type="number" min="0" max="10" step="0.5"
+                                  type="text" inputMode="decimal"
                                   className="input-score"
-                                  value={scores[c.id]?.[j.id] ?? ''}
-                                  onChange={e => updateScore(c.id, j.id, e.target.value)}
+                                  value={scoreDrafts[c.id]?.[j.id] ?? (scores[c.id]?.[j.id] == null ? '' : String(scores[c.id][j.id]).replace('.', ','))}
+                                  onChange={e => handleScoreChange(c.id, j.id, e.target.value)}
+                                  onBlur={() => saveScore(c.id, j.id)}
+                                  onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); saveScore(c.id, j.id) } }}
+                                  placeholder="0–10"
                                 />
                               </td>
                             ))}
@@ -450,10 +494,10 @@ export default function Top16Tab({ battle, judges, crews }) {
             color: canSendToBracket ? 'var(--green)' : 'var(--gold)',
           }}>
             {canSendToBracket
-              ? `✓ ${final16.length} équipes confirmées — prêt à envoyer au bracket`
+              ? `✓ ${finalTeams.length} équipes confirmées — prêt à envoyer au bracket`
               : spotsForWaiting > 0
                 ? `⏳ Sélectionnez encore ${spotsForWaiting - selectedWaiting.size} équipe(s) dans la liste d'attente`
-                : `⏳ ${final16.length} / 16 équipes — inscrivez plus d'équipes`
+                : `⏳ ${finalTeams.length} / ${topSize} équipes — inscrivez plus d'équipes`
             }
           </div>
 
@@ -486,7 +530,7 @@ export default function Top16Tab({ battle, judges, crews }) {
           <div className="card">
             <div className="flex-between" style={{ marginBottom: 16 }}>
               <div className="title-sm">Classement</div>
-              <span className="muted">{guestCount + autoQualified.length} / 16 confirmés</span>
+              <span className="muted">{guestCount + autoQualified.length} / {topSize} confirmés</span>
             </div>
 
             {/* Guests */}
@@ -584,7 +628,7 @@ export default function Top16Tab({ battle, judges, crews }) {
               </>
             )}
 
-            {/* Classement complet — équipes hors TOP 16 */}
+            {/* Classement complet — équipes hors TOP */}
             {eliminatedCrews.length > 0 && (
               <>
                 <div style={{
@@ -594,7 +638,7 @@ export default function Top16Tab({ battle, judges, crews }) {
                   fontSize: 11, fontWeight: 600, color: 'var(--text3)',
                   textTransform: 'uppercase', letterSpacing: '1px',
                 }}>
-                  Hors TOP 16
+                  Hors TOP {topSize}
                 </div>
                 {eliminatedCrews.map((c, i) => (
                   <div key={c.id} style={{
