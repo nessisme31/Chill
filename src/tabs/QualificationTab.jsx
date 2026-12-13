@@ -262,6 +262,7 @@ export default function QualificationTab({ battle, judges, djs, speakers, crews,
 
   /* ── Battle box — dimensionné pour tenir en 16/9 ── */
   .current-box{border:clamp(1px,.18vw,3px) solid #fff;padding:1.1vh 1.2vw;margin-bottom:1.5vh;flex-shrink:0}
+  .current-box-b{border-color:#cc0000}
   .now-title{font-size:clamp(10px,.9vw,18px);font-weight:900;letter-spacing:.08em;text-transform:uppercase;text-align:center;color:#fff;margin-bottom:1.1vh}
   .bx-a,.bx-b{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.5vw;flex-shrink:0}
   .brow{display:flex;align-items:center;justify-content:center;gap:1vw;padding:1.5vh 1.3vw;min-height:7vh;overflow:hidden}
@@ -276,11 +277,11 @@ export default function QualificationTab({ battle, judges, djs, speakers, crews,
   .st{font-size:clamp(9px,.75vw,12px);font-weight:700;letter-spacing:clamp(1px,.2vw,3px);text-transform:uppercase;color:#fff;margin-bottom:.7vh;flex-shrink:0;text-align:center}
   .sl{display:flex;flex-direction:column;gap:var(--next-gap);overflow:hidden;flex:1;min-height:0}
   .si-a,.si-b{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:.65vw;border:clamp(1px,.12vw,2px) solid;padding:var(--next-pad-y) .7vw;font-weight:700;text-transform:uppercase;letter-spacing:.2px;line-height:1.02;overflow:hidden}
-  .si-a{border-color:#fff;color:#fff}.si-b{border-color:#cc0000;color:#cc0000}
+  .si-a{background:#fff;border-color:#fff;color:#000}.si-b{background:#cc0000;border-color:#cc0000;color:#fff}
   .si-team{display:flex;align-items:baseline;justify-content:center;gap:.38vw;min-width:0;text-align:center;overflow-wrap:anywhere;word-break:break-word}
   .si-name{min-width:0;text-align:center;overflow-wrap:anywhere;word-break:break-word}
   .si-vs{font-size:clamp(10px,.92vw,18px);font-weight:900;line-height:1;opacity:.82;text-align:center}
-  .stk-a{color:#777;font-size:.72em;font-weight:900;flex:0 0 auto}.stk-b{color:#ff8b8b;font-size:.72em;font-weight:900;flex:0 0 auto}
+  .stk-a{color:#555;font-size:.72em;font-weight:900;flex:0 0 auto}.stk-b{color:#fff;font-size:.72em;font-weight:900;flex:0 0 auto}
   .remaining{flex-shrink:0;text-align:center;color:#fff;font-size:clamp(9px,.75vw,14px);font-weight:800;letter-spacing:.4px;margin-top:.7vh;text-transform:uppercase}
 
   .fin-a,.fin-b{font-size:clamp(18px,2.5vw,38px);font-weight:900;text-transform:uppercase;text-align:center;padding:4vh 0;flex:1}
@@ -391,7 +392,7 @@ export default function QualificationTab({ battle, judges, djs, speakers, crews,
     const remainingLabel = '<div class="remaining">' + remainingCrews + ' CREW EN SUIVANT</div>';
 
     el.innerHTML =
-      '<div class="current-box">' +
+      '<div class="current-box ' + (isA?'current-box-a':'current-box-b') + '">' +
         '<div class="now-title">MAINTENANT DANS LE CERCLE</div>' +
         '<div class="bx-' + (isA?'a':'b') + '" style="grid-template-columns:repeat(' + cur.length + ',minmax(0,1fr))">' + rows + '</div>' +
       '</div>' +
