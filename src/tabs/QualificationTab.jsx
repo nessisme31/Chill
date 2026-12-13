@@ -245,14 +245,14 @@ export default function QualificationTab({ battle, judges, djs, speakers, crews,
   body{background:#000;color:#fff;font-family:'Arial Black',Arial,sans-serif;display:flex;flex-direction:column;aspect-ratio:16/9}
 
   /* ── Header compact pour écran 16/9 ── */
-  .hdr{position:relative;display:flex;align-items:center;height:13vh;padding:1.4vh 2.5vw;flex-shrink:0}
-  .hdr-a{flex:1;display:flex;justify-content:center}
-  .hdr-a .lbl{display:inline-flex;align-items:center;border:clamp(2px,.2vw,4px) solid #fff;padding:1vh 2vw}
-  .hdr-a .lbl span{font-size:clamp(20px,3.1vw,56px);font-weight:900;color:#fff;text-transform:uppercase;letter-spacing:clamp(1px,.2vw,3px)}
+  .hdr{position:relative;display:flex;align-items:center;height:13vh;padding:1.4vh 2.2vw;flex-shrink:0}
+  .hdr-a,.hdr-b{flex:1;display:flex;justify-content:center;min-width:0}
+  .hdr-a .lbl,.hdr-b .lbl{width:100%;display:flex;align-items:center;justify-content:center;padding:1vh 2vw}
+  .hdr-a .lbl{background:#fff}
+  .hdr-a .lbl span{font-size:clamp(20px,3.1vw,56px);font-weight:900;color:#000;text-transform:uppercase;letter-spacing:clamp(1px,.2vw,3px)}
   .hdr-logo{position:absolute;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none}
   .hdr-logo img{height:clamp(90px,16vh,230px);max-width:15vw;object-fit:contain}
-  .hdr-b{flex:1;display:flex;justify-content:center}
-  .hdr-b .lbl{display:inline-flex;align-items:center;background:#cc0000;padding:1vh 2vw}
+  .hdr-b .lbl{background:#cc0000}
   .hdr-b .lbl span{font-size:clamp(20px,3.1vw,56px);font-weight:900;color:#fff;text-transform:uppercase;letter-spacing:clamp(1px,.2vw,3px)}
 
   /* ── Arena ── */
