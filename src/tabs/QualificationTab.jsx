@@ -271,7 +271,7 @@ export default function QualificationTab({ battle, judges, djs, speakers, crews,
   .brow-b{background:#cc0000}
   .bstk-a,.bstk-b{flex:0 0 auto;font-size:clamp(10px,.9vw,16px);font-weight:900;line-height:1;color:#777;max-width:22%;text-align:right}
   .bstk-b{color:rgba(255,255,255,.58)}
-  .bnm-a,.bnm-b{min-width:0;max-width:72%;font-weight:900;text-transform:uppercase;letter-spacing:1px;line-height:1;text-align:center;overflow-wrap:anywhere;word-break:break-word}
+  .bnm-a,.bnm-b{flex:1;min-width:0;width:0;max-width:none;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-weight:900;text-transform:uppercase;letter-spacing:1px;line-height:1;text-align:center;overflow-wrap:anywhere;word-break:break-word}
   .bnm-a{color:#000}.bnm-b{color:#fff}
 
   /* ── À suivre ── */
@@ -381,7 +381,7 @@ export default function QualificationTab({ battle, judges, djs, speakers, crews,
       const nameSize = fitFontSize(t.name, currentMax, 16, currentNameWidth * 2);
       return '<div class="brow ' + (isA?'brow-a':'brow-b') + '">' +
         '<span class="bstk-' + (isA?'a':'b') + '">' + escapeHtml(t.sticker) + '</span>' +
-        '<span class="bnm-' + (isA?'a':'b') + '" style="font-size:' + nameSize + 'px">' + escapeHtml(t.name) + '</span>' +
+        '<span class="bnm-' + (isA?'a':'b') + ' current-name" style="font-size:' + nameSize + 'px">' + escapeHtml(t.name) + '</span>' +
         '</div>';
     }).join('');
 
@@ -407,6 +407,15 @@ export default function QualificationTab({ battle, judges, djs, speakers, crews,
       '</div>' +
       suivre +
       remainingLabel;
+
+    // Mesure la largeur réelle de chaque case après insertion, puis réduit
+    // uniquement les noms trop longs pour qu'ils tiennent sur deux lignes.
+    el.querySelectorAll('.current-name').forEach(node => {
+      const availableWidth = Math.max(40, node.clientWidth || currentNameWidth);
+      const fittedSize = fitFontSize(node.textContent, currentMax, 10, availableWidth * 2);
+      node.style.fontSize = fittedSize + 'px';
+      node.style.maxHeight = Math.ceil(fittedSize * 2.1) + 'px';
+    });
   }
 
   const ch = new BroadcastChannel('citc_qualif_${battle.id}');
