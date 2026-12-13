@@ -241,6 +241,7 @@ export default function QualificationTab({ battle, judges, djs, speakers, crews,
 <title>${battle.name} — Qualifications</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
+  :root{--current-row-height:128px;--current-box-height:190px}
   html,body{width:100%;height:100%;overflow:hidden}
   body{background:#000;color:#fff;font-family:'Arial Black',Arial,sans-serif;display:flex;flex-direction:column;aspect-ratio:16/9}
 
@@ -362,14 +363,16 @@ export default function QualificationTab({ battle, judges, djs, speakers, crews,
     el.style.setProperty('--next-font', density.font);
     el.style.setProperty('--next-gap', density.gap);
 
-    const sideWidth = el.clientWidth || Math.floor(window.innerWidth / 2);
+    const viewportWidth = Math.max(window.innerWidth || 0, document.documentElement.clientWidth || 0, 1280);
+    const viewportHeight = Math.max(window.innerHeight || 0, document.documentElement.clientHeight || 0, 720);
+    const sideWidth = el.clientWidth || Math.floor(viewportWidth / 2);
     const currentNameWidth = Math.max(44, sideWidth * .68 / Math.max(cur.length, 1));
     const nextNameWidth = Math.max(44, sideWidth * .34);
     const currentMax = Math.max(26, Math.min(44, sideWidth * .072));
     const nextMax = Math.max(16, Math.min(24, sideWidth * .032));
     // On réserve toujours assez de hauteur pour deux lignes, sur les deux cercles.
-    const currentRowHeight = Math.max(112, Math.ceil(currentMax * 2 + window.innerHeight * .035));
-    const currentBoxHeight = Math.ceil(currentRowHeight + window.innerHeight * .065);
+    const currentRowHeight = Math.max(128, Math.ceil(currentMax * 2 + viewportHeight * .035));
+    const currentBoxHeight = Math.ceil(currentRowHeight + viewportHeight * .065);
     document.documentElement.style.setProperty('--current-row-height', currentRowHeight + 'px');
     document.documentElement.style.setProperty('--current-box-height', currentBoxHeight + 'px');
 
@@ -418,8 +421,15 @@ export default function QualificationTab({ battle, judges, djs, speakers, crews,
   };
 
   setInterval(() => ch.postMessage({ requestRefresh: true }), 30000);
-  renderSide('A', pairsA, iA);
-  renderSide('B', pairsB, iB);
+  const redraw = () => {
+    renderSide('A', pairsA, iA);
+    renderSide('B', pairsB, iB);
+  };
+  // Le popup peut encore avoir une hauteur nulle au tout premier rendu.
+  // On attend le layout puis on redessine une fois après le chargement.
+  requestAnimationFrame(redraw);
+  window.addEventListener('load', redraw, { once: true });
+  setTimeout(redraw, 150);
 </script>
 </body></html>`
 
