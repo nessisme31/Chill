@@ -27,21 +27,26 @@ const COL  = CONN * 2 + TW  // = 116px par colonne → 7×116 = 812px total
 
 const LC = '#505050'  // couleur des lignes de bracket
 
-const emptyBracket = () => {
+const emptyBracket = (size = 16) => {
   const b = {}
-  ;[[1,8],[2,4],[3,2],[4,1]].forEach(([r,n]) => {
+  const rounds = Math.log2(size) + 1
+  for (let r = 1; r <= rounds; r++) {
     b[r] = {}
-    for (let m = 1; m <= n; m++) b[r][m] = { team1: null, team2: null, winner: null }
-  })
+    const matchCount = size / (2 ** r)
+    for (let m = 1; m <= matchCount; m++) b[r][m] = { team1: null, team2: null, winner: null }
+  }
   return b
 }
 
 export default function BracketTab({ battle, crews }) {
+  const topSize = Number(battle.top_size) === 32 ? 32 : 16
+  const finalRound = Math.log2(topSize) + 1
+  const sideRounds = finalRound - 1
   const backgroundKey = `citc_bracket_background_${battle.id}`
   const [validated,     setValidated]     = useState(false)
   const [bracketLocked, setBracketLocked] = useState(false)
   const [top16,         setTop16]         = useState([])
-  const [bracket,       setBracket]       = useState(emptyBracket())
+  const [bracket,       setBracket]       = useState(() => emptyBracket(topSize))
   const [selecting,     setSelecting]     = useState(null)
   const [loading,       setLoading]       = useState(true)
   const [locking,       setLocking]       = useState(false)
@@ -52,7 +57,7 @@ export default function BracketTab({ battle, crews }) {
   const displayChannelRef = useRef(null)
   const backgroundInputRef = useRef(null)
 
-  useEffect(() => { loadData() }, [battle.id, crews])
+  useEffect(() => { loadData() }, [battle.id, battle.top_size, crews])
 
   useEffect(() => {
     const onResize = () => setViewportWidth(window.innerWidth)
@@ -68,7 +73,7 @@ export default function BracketTab({ battle, crews }) {
       setValidated(false)
       setBracketLocked(false)
       setTop16([])
-      setBracket(emptyBracket())
+      setBracket(emptyBracket(topSize))
       setLoading(false)
       return
     }
@@ -90,11 +95,11 @@ export default function BracketTab({ battle, crews }) {
       id: 'g_'+g.id, name: g.name, member1: g.member1||'', member2: g.member2||'',
       isGuest: true, cypher: null, sticker: null, total: null,
     }))
-    setTop16([...guestEntries, ...crewsRanked].slice(0, 16))
+    setTop16([...guestEntries, ...crewsRanked].slice(0, topSize))
 
     const { data: slots } = await supabase.from('bracket_slots')
       .select('*').eq('battle_id', battle.id)
-    const newB = emptyBracket()
+    const newB = emptyBracket(topSize)
     if (slots?.length) {
       slots.forEach(s => {
         if (!newB[s.round]?.[s.match_number]) return
@@ -163,7 +168,7 @@ export default function BracketTab({ battle, crews }) {
     if (!winner) return
     const newB = JSON.parse(JSON.stringify(bracket))
     newB[round][match].winner = slot
-    if (round < 4) {
+    if (round < finalRound) {
       const nr = round + 1, nm = Math.ceil(match / 2), ns = match % 2 === 1 ? 'team1' : 'team2'
       newB[nr][nm][ns] = winner
       await supabase.from('bracket_slots').upsert({
@@ -189,7 +194,7 @@ export default function BracketTab({ battle, crews }) {
     await supabase.from('bracket_slots').update({ is_winner: false })
       .eq('battle_id', battle.id).eq('round', round).eq('match_number', match)
       .eq('position', ws === 'team1' ? 1 : 2)
-    if (round < 4) {
+    if (round < finalRound) {
       const nr = round + 1, nm = Math.ceil(match / 2), ns = match % 2 === 1 ? 'team1' : 'team2'
       newB[nr][nm][ns] = null
       newB[nr][nm].winner = null
@@ -202,11 +207,11 @@ export default function BracketTab({ battle, crews }) {
   }
 
   const randomizeBracket = async () => {
-    if (bracketLocked || top16.length === 0) return
-    if (!window.confirm('Mélanger aléatoirement les équipes du TOP 16 dans le bracket ?')) return
+    if (bracketLocked || top16.length < topSize) return
+    if (!window.confirm(`Mélanger aléatoirement les équipes du TOP ${topSize} dans le bracket ?`)) return
 
     const shuffled = [...top16].sort(() => Math.random() - 0.5)
-    const newB = emptyBracket()
+    const newB = emptyBracket(topSize)
     shuffled.forEach((team, index) => {
       const match = Math.floor(index / 2) + 1
       const slot = index % 2 === 0 ? 'team1' : 'team2'
@@ -245,7 +250,7 @@ export default function BracketTab({ battle, crews }) {
     setLocking(true)
     await supabase.from('bracket_slots').delete().eq('battle_id', battle.id)
     await supabase.from('battles').update({ bracket_locked: false }).eq('id', battle.id)
-    setBracket(emptyBracket())
+    setBracket(emptyBracket(topSize))
     setBracketLocked(false)
     setLocking(false)
   }
@@ -263,14 +268,59 @@ export default function BracketTab({ battle, crews }) {
     reader.readAsDataURL(file)
   }
 
+  const roundLabel = (round) => {
+    if (round === finalRound) return 'Finale'
+    const entrants = topSize / (2 ** (round - 1))
+    if (entrants === 4) return 'Demi-finale'
+    if (entrants === 8) return 'Quarts'
+    return `1/${entrants / 2} finale`
+  }
+
+  const roundMatchNumbers = (round, side) => {
+    const totalMatches = topSize / (2 ** round)
+    const leftCount = totalMatches / 2
+    const start = side === 'left' ? 1 : leftCount + 1
+    return Array.from({ length: leftCount }, (_, index) => start + index)
+  }
+
+  const roundGap = (round) => (2 ** (round - 1)) * GB + (2 ** (round - 1) - 1) * MATCH_H
+  const roundPadding = (round) => round === 1 ? 0 : Math.round((2 ** (round - 1) - 1) * (MATCH_H + GB) / 2)
+
+  const renderAdminColumn = (round, side) => {
+    const matches = roundMatchNumbers(round, side)
+    const gap = roundGap(round)
+    const blocks = []
+    for (let i = 0; i < matches.length; i += 2) {
+      if (matches[i + 1] == null) blocks.push(renderMatch(round, matches[i], side))
+      else blocks.push(renderPair(round, matches[i], matches[i + 1], side, gap))
+      if (i + 2 < matches.length) blocks.push(<div key={`gap-${round}-${side}-${i}`} style={{ height: GB }} />)
+    }
+    return (
+      <div key={`${side}-${round}`} style={{ width: COL, flexShrink: 0, paddingLeft: CONN, paddingRight: CONN, paddingTop: roundPadding(round) }}>
+        <div style={{ display: 'none' }}>{roundLabel(round)}</div>
+        {blocks}
+      </div>
+    )
+  }
+
+  const renderAdminBracket = () => {
+    const columns = []
+    for (let round = 1; round <= sideRounds; round++) columns.push(renderAdminColumn(round, 'left'))
+    columns.push(
+      <div key="final-column" style={{ width: COL, flexShrink: 0, paddingLeft: CONN, paddingRight: CONN, paddingTop: roundPadding(sideRounds) }}>
+        {renderMatch(finalRound, 1, 'none')}
+      </div>
+    )
+    for (let round = sideRounds; round >= 1; round--) columns.push(renderAdminColumn(round, 'right'))
+    return columns
+  }
+
   const allR1Filled = Object.values(bracket[1]).every(m => m.team1 && m.team2)
-  const champion = bracket[4][1].winner ? bracket[4][1][bracket[4][1].winner] : null
-  const bracketBaseWidth = COL * 7
-  const bracketBaseHeight = Math.max(
-    MATCH_H * 2 + GB * 2,
-    R2_PT + MATCH_H * 2 + R2_GAP,
-    R3_PT + MATCH_H,
-  ) + 18
+  const champion = bracket[finalRound]?.[1]?.winner ? bracket[finalRound][1][bracket[finalRound][1].winner] : null
+  const firstColumnPairs = Math.max(1, topSize / 8)
+  const firstColumnHeight = firstColumnPairs * (MATCH_H * 2 + roundGap(1)) + Math.max(0, firstColumnPairs - 1) * GB
+  const bracketBaseWidth = COL * (sideRounds * 2 + 1)
+  const bracketBaseHeight = Math.max(firstColumnHeight, roundPadding(sideRounds) + MATCH_H) + 18
   const bracketScale = Math.min(2.15, Math.max(0.78, (viewportWidth - 96) / bracketBaseWidth))
   const bracketViewportWidth = bracketBaseWidth * bracketScale
   const bracketViewportHeight = bracketBaseHeight * bracketScale
@@ -346,7 +396,7 @@ export default function BracketTab({ battle, crews }) {
   // ─── Rendu d'un match : 2 boîtes séparées + lignes de bracket ────────────────
   const renderMatch = (round, match, side) => {
     const m = bracket[round][match]
-    const isFinale = round === 4
+    const isFinale = round === finalRound
     const canUndo = bracketLocked && !!m.winner
 
     // Finale : boîte partagée dorée
@@ -454,6 +504,16 @@ export default function BracketTab({ battle, crews }) {
     displayChannelRef.current?.close()
     displayChannelRef.current = new BroadcastChannel(channelName)
 
+    const publicColumnConfig = []
+    for (let round = 1; round <= sideRounds; round++) {
+      publicColumnConfig.push({ id: `leftR${round}`, round, matches: roundMatchNumbers(round, 'left'), label: roundLabel(round) })
+    }
+    publicColumnConfig.push({ id: 'final', round: finalRound, matches: [1], label: roundLabel(finalRound), final: true })
+    for (let round = sideRounds; round >= 1; round--) {
+      publicColumnConfig.push({ id: `rightR${round}`, round, matches: roundMatchNumbers(round, 'right'), label: roundLabel(round) })
+    }
+    const publicGridColumns = publicColumnConfig.length
+
     const html = `<!DOCTYPE html><html lang="fr"><head>
       <meta charset="UTF-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -462,7 +522,7 @@ export default function BracketTab({ battle, crews }) {
         *{box-sizing:border-box}
         html,body{width:100vw;height:100vh;margin:0;background:#050505;color:#fff;font-family:Arial,Helvetica,sans-serif;overflow:hidden}
         body{padding:0;background-attachment:fixed;background-size:cover;background-position:center}
-        .bracket{width:100vw;height:100vh;min-height:0;padding:clamp(8px,1.4vw,26px);display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(8px,1.2vw,24px);align-items:stretch;overflow:hidden}
+        .bracket{width:100vw;height:100vh;min-height:0;padding:clamp(8px,1.4vw,26px);display:grid;grid-template-columns:repeat(${publicGridColumns},minmax(0,1fr));gap:clamp(8px,1.2vw,24px);align-items:stretch;overflow:hidden}
         .round{display:flex;flex-direction:column;justify-content:space-around;gap:clamp(8px,1vh,18px);min-width:0;min-height:0}
         .round>div[id]{display:flex;flex:1;min-height:0;flex-direction:column;justify-content:space-around;gap:clamp(8px,1vh,18px)}
         .round.left{text-align:left}.round.right{text-align:right}
@@ -481,20 +541,15 @@ export default function BracketTab({ battle, crews }) {
         .team.win{background:#3a2a05;color:#f1c84b}
         .team.los{background:#616161;color:#f0f0f0;opacity:.8}
         .round-label{display:none}
-        @media (max-width:900px){.bracket{grid-template-columns:repeat(7,minmax(120px,1fr));overflow-x:hidden}.team{font-size:clamp(8px,1.6vw,16px)}}
+        @media (max-width:900px){.bracket{grid-template-columns:repeat(${publicGridColumns},minmax(120px,1fr));overflow-x:hidden}.team{font-size:clamp(8px,1.6vw,16px)}}
       </style>
       </head><body>
         <div class="bracket">
-          <div class="round left"><div class="round-label">1/8 finale</div><div id="leftR1"></div></div>
-          <div class="round left"><div class="round-label">Quarts</div><div id="leftR2"></div></div>
-          <div class="round left"><div class="round-label">Demi-finale</div><div id="leftR3"></div></div>
-          <div class="round final"><div class="round-label">Finale</div><div id="final"></div><div id="champion" class="champion-card"><div class="champion-label">CHAMPION</div><div id="championName" class="champion-name">À déterminer</div></div></div>
-          <div class="round right"><div class="round-label">Demi-finale</div><div id="rightR3"></div></div>
-          <div class="round right"><div class="round-label">Quarts</div><div id="rightR2"></div></div>
-          <div class="round right"><div class="round-label">1/8 finale</div><div id="rightR1"></div></div>
+          ${publicColumnConfig.map(column => `<div class="round ${column.final ? 'final' : column.id.startsWith('left') ? 'left' : 'right'}"><div class="round-label">${column.label}</div><div id="${column.id}"></div>${column.final ? '<div id="champion" class="champion-card"><div class="champion-label">CHAMPION</div><div id="championName" class="champion-name">À déterminer</div></div>' : ''}</div>`).join('')}
         </div>
         <script>
           const initial = ${initialState};
+          const columnConfig = ${JSON.stringify(publicColumnConfig)};
           const channel = new BroadcastChannel(${JSON.stringify(channelName)});
           const backgroundKey = ${JSON.stringify(`citc_bracket_background_${battle.id}`)};
           const applyBackground = (dataUrl) => {
@@ -540,17 +595,11 @@ export default function BracketTab({ battle, crews }) {
             const longestName = Math.max(1, ...allNames.map(name => name.length));
             const padding = Math.max(16, window.innerWidth * 0.028);
             const gap = Math.max(8, window.innerWidth * 0.012);
-            const boxWidth = (window.innerWidth - (padding * 2) - (gap * 6)) / 7;
+            const boxWidth = (window.innerWidth - (padding * 2) - (gap * (columnConfig.length - 1))) / columnConfig.length;
             const usableWidth = Math.max(44, boxWidth - 22);
             const fontSize = Math.max(7, Math.min(18, usableWidth / Math.max(longestName * 0.58, 1)));
-            renderColumn('leftR1', data, 1, [1,2,3,4], fontSize);
-            renderColumn('leftR2', data, 2, [1,2], fontSize);
-            renderColumn('leftR3', data, 3, [1], fontSize);
-            renderColumn('final', data, 4, [1], fontSize);
+            columnConfig.forEach(column => renderColumn(column.id, data, column.round, column.matches, fontSize));
             renderChampion(data, fontSize);
-            renderColumn('rightR3', data, 3, [2], fontSize);
-            renderColumn('rightR2', data, 2, [3,4], fontSize);
-            renderColumn('rightR1', data, 1, [5,6,7,8], fontSize);
           };
           render(initial);
           channel.onmessage = (event) => {
@@ -588,15 +637,30 @@ export default function BracketTab({ battle, crews }) {
       const vH=M+g; const vc=s==='left'?`<div class="cv" style="right:${-CN}px;top:${S/2}px;height:${vH}px"></div>`:`<div class="cv" style="left:${-CN}px;top:${S/2}px;height:${vH}px"></div>`
       return `<div style="position:relative">${card(r,a,s)}<div style="height:${g}px"></div>${card(r,b,s)}${vc}</div>`
     }
-    const cols = [
-      `<div style="width:${CP}px;flex-shrink:0;padding:0 ${CN}px">${pair(1,1,2,'left',G1)}<div style="height:${G1}px"></div>${pair(1,3,4,'left',G1)}</div>`,
-      `<div style="width:${CP}px;flex-shrink:0;padding:${PT2}px ${CN}px 0">${pair(2,1,2,'left',G2)}</div>`,
-      `<div style="width:${CP}px;flex-shrink:0;padding:${PT3}px ${CN}px 0">${card(3,1,'left')}</div>`,
-      `<div style="width:${CP}px;flex-shrink:0;padding:${PT3}px ${CN}px 0">${card(4,1,'none',true)}</div>`,
-      `<div style="width:${CP}px;flex-shrink:0;padding:${PT3}px ${CN}px 0">${card(3,2,'right')}</div>`,
-      `<div style="width:${CP}px;flex-shrink:0;padding:${PT2}px ${CN}px 0">${pair(2,3,4,'right',G2)}</div>`,
-      `<div style="width:${CP}px;flex-shrink:0;padding:0 ${CN}px">${pair(1,5,6,'right',G1)}<div style="height:${G1}px"></div>${pair(1,7,8,'right',G1)}</div>`,
-    ].join('')
+    const printRoundNumbers = (round, side) => {
+      const totalMatches = topSize / (2 ** round)
+      const leftCount = totalMatches / 2
+      const start = side === 'left' ? 1 : leftCount + 1
+      return Array.from({ length: leftCount }, (_, index) => start + index)
+    }
+    const printGap = round => (2 ** (round - 1)) * G1 + (2 ** (round - 1) - 1) * M
+    const printPadding = round => round === 1 ? 0 : Math.round((2 ** (round - 1) - 1) * (M + G1) / 2)
+    const printColumn = (round, side) => {
+      const matches = printRoundNumbers(round, side)
+      const gap = printGap(round)
+      const blocks = []
+      for (let i = 0; i < matches.length; i += 2) {
+        if (matches[i + 1] == null) blocks.push(card(round, matches[i], side))
+        else blocks.push(pair(round, matches[i], matches[i + 1], side, gap))
+        if (i + 2 < matches.length) blocks.push(`<div style="height:${G1}px"></div>`)
+      }
+      return `<div style="width:${CP}px;flex-shrink:0;padding:${printPadding(round)}px ${CN}px 0">${blocks.join('')}</div>`
+    }
+    const colsParts = []
+    for (let round = 1; round <= sideRounds; round++) colsParts.push(printColumn(round, 'left'))
+    colsParts.push(`<div style="width:${CP}px;flex-shrink:0;padding:${printPadding(sideRounds)}px ${CN}px 0">${card(finalRound,1,'none',true)}</div>`)
+    for (let round = sideRounds; round >= 1; round--) colsParts.push(printColumn(round, 'right'))
+    const cols = colsParts.join('')
     const html = `<!DOCTYPE html><html><head><title>${battle.name} — Bracket</title>
 <style>@page{size:A4 landscape;margin:8mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;margin:0;width:100%;text-align:center}
 .bracket-print{width:100%;display:flex;justify-content:center;overflow:visible}
@@ -612,7 +676,7 @@ export default function BracketTab({ battle, crews }) {
 @media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style>
 </head><body>
 <div style="text-align:center;margin-bottom:8px"><div style="font-size:14px;font-weight:900;text-transform:uppercase">${battle.name}</div>
-<div style="font-size:9px;color:#777">TOP 16 — ${new Date().toLocaleDateString('fr-FR')}</div></div>
+<div style="font-size:9px;color:#777">TOP ${topSize} — ${new Date().toLocaleDateString('fr-FR')}</div></div>
 <div class="bracket-print"><div class="bracket-content">${cols}</div></div>
 ${champion?`<div style="text-align:center;margin-top:10px;padding:6px;background:#fffbea;border:2px solid gold;border-radius:4px;font-weight:900;font-size:12px;text-transform:uppercase">🏆 ${champion.name}</div>`:''}
 </body></html>`
@@ -626,7 +690,7 @@ ${champion?`<div style="text-align:center;margin-top:10px;padding:6px;background
       <div className="card" style={{ textAlign: 'center', padding: '48px 24px' }}>
         <div style={{ fontSize: 32, marginBottom: 16 }}>🔒</div>
         <div className="title-sm" style={{ marginBottom: 8 }}>Bracket non généré</div>
-        <div className="muted">Allez dans l'onglet "TOP 16" → "Voir le classement" → "Envoyer au bracket".</div>
+        <div className="muted">Allez dans l'onglet TOP {topSize} → Voir le classement → Envoyer au bracket.</div>
       </div>
     )
   }
@@ -651,8 +715,8 @@ ${champion?`<div style="text-align:center;margin-top:10px;padding:6px;background
           </div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <button className="btn btn-ghost btn-sm"
-              style={{ padding: '8px 14px', color: 'var(--gold)', borderColor: 'var(--gold-dim)', opacity: top16.length ? 1 : 0.4 }}
-              disabled={!top16.length || locking} onClick={randomizeBracket}>
+              style={{ padding: '8px 14px', color: 'var(--gold)', borderColor: 'var(--gold-dim)', opacity: top16.length >= topSize ? 1 : 0.4 }}
+              disabled={top16.length < topSize || locking} onClick={randomizeBracket}>
               {locking ? '…' : '🎲 Aléatoire'}
             </button>
             <button className="btn btn-white"
@@ -714,44 +778,7 @@ ${champion?`<div style="text-align:center;margin-top:10px;padding:6px;background
           width: bracketBaseWidth, transform: `scale(${bracketScale})`, transformOrigin: 'top left',
         }}>
 
-        {/* ── GAUCHE R1 — 1,2,3,4 ── */}
-        <div style={{ width: COL, flexShrink: 0, paddingLeft: CONN, paddingRight: CONN }}>
-          {renderPair(1, 1, 2, 'left')}
-          <div style={{ height: GB }} />
-          {renderPair(1, 3, 4, 'left')}
-        </div>
-
-        {/* ── GAUCHE QF — 1,2 ── */}
-        <div style={{ width: COL, flexShrink: 0, paddingLeft: CONN, paddingRight: CONN, paddingTop: R2_PT }}>
-          {renderPair(2, 1, 2, 'left', R2_GAP)}
-        </div>
-
-        {/* ── GAUCHE SF — 1 ── */}
-        <div style={{ width: COL, flexShrink: 0, paddingLeft: CONN, paddingRight: CONN, paddingTop: R3_PT }}>
-          {renderMatch(3, 1, 'left')}
-        </div>
-
-        {/* ── FINALE ── */}
-        <div style={{ width: COL, flexShrink: 0, paddingLeft: CONN, paddingRight: CONN, paddingTop: R3_PT }}>
-          {renderMatch(4, 1, 'none')}
-        </div>
-
-        {/* ── DROITE SF — 2 ── */}
-        <div style={{ width: COL, flexShrink: 0, paddingLeft: CONN, paddingRight: CONN, paddingTop: R3_PT }}>
-          {renderMatch(3, 2, 'right')}
-        </div>
-
-        {/* ── DROITE QF — 3,4 ── */}
-        <div style={{ width: COL, flexShrink: 0, paddingLeft: CONN, paddingRight: CONN, paddingTop: R2_PT }}>
-          {renderPair(2, 3, 4, 'right', R2_GAP)}
-        </div>
-
-        {/* ── DROITE R1 — 5,6,7,8 ── */}
-        <div style={{ width: COL, flexShrink: 0, paddingLeft: CONN, paddingRight: CONN }}>
-          {renderPair(1, 5, 6, 'right')}
-          <div style={{ height: GB }} />
-          {renderPair(1, 7, 8, 'right')}
-        </div>
+        {renderAdminBracket()}
 
         </div>
       </div>
