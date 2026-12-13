@@ -29,7 +29,7 @@ const LC = '#505050'  // couleur des lignes de bracket
 
 const emptyBracket = (size = 16) => {
   const b = {}
-  const rounds = Math.log2(size) + 1
+  const rounds = Math.log2(size)
   for (let r = 1; r <= rounds; r++) {
     b[r] = {}
     const matchCount = size / (2 ** r)
@@ -40,7 +40,7 @@ const emptyBracket = (size = 16) => {
 
 export default function BracketTab({ battle, crews }) {
   const topSize = Number(battle.top_size) === 32 ? 32 : 16
-  const finalRound = Math.log2(topSize) + 1
+  const finalRound = Math.log2(topSize)
   const sideRounds = finalRound - 1
   const backgroundKey = `citc_bracket_background_${battle.id}`
   const [validated,     setValidated]     = useState(false)
@@ -594,7 +594,7 @@ export default function BracketTab({ battle, crews }) {
               const win = match.winner === slot;
               const los = match.winner && match.winner !== slot;
               const cls = win ? ' win' : los ? ' los' : (!team ? ' pending' : '');
-              return '<div class="team' + cls + '" style="font-size:' + fontSize.toFixed(1) + 'px">' + (team ? esc(team.name) : 'À déterminer') + '</div>';
+              return '<div class="team' + cls + '" style="font-size:' + fontSize.toFixed(1) + 'px">' + (team ? esc(team.name) : '?') + '</div>';
             };
             return '<div class="match">' + row(match.team1,'team1') + row(match.team2,'team2') + '</div>';
           };
