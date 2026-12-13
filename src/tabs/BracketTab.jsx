@@ -116,6 +116,21 @@ export default function BracketTab({ battle, crews }) {
         newB[s.round][s.match_number][slotKey] = team
         if (s.is_winner) newB[s.round][s.match_number].winner = slotKey
       })
+
+      // Reconstituer toute la chaîne des gagnants. Cela permet notamment de
+      // remplir la finale TOP32 même si les slots des tours suivants n'ont pas
+      // été enregistrés par une ancienne version de l'application.
+      for (let round = 1; round < finalRound; round++) {
+        for (const matchKey of Object.keys(newB[round] || {})) {
+          const match = newB[round][matchKey]
+          if (!match?.winner || !match[match.winner]) continue
+          const matchNumber = Number(matchKey)
+          const nextRound = round + 1
+          const nextMatch = Math.ceil(matchNumber / 2)
+          const nextSlot = matchNumber % 2 === 1 ? 'team1' : 'team2'
+          newB[nextRound][nextMatch][nextSlot] = match[match.winner]
+        }
+      }
     }
     // Toujours remplacer l’état local, y compris quand tous les slots ont
     // été supprimés avec une équipe.
@@ -545,7 +560,7 @@ export default function BracketTab({ battle, crews }) {
       </style>
       </head><body>
         <div class="bracket">
-          ${publicColumnConfig.map(column => `<div class="round ${column.final ? 'final' : column.id.startsWith('left') ? 'left' : 'right'}"><div class="round-label">${column.label}</div><div id="${column.id}"></div>${column.final ? '<div id="champion" class="champion-card"><div class="champion-label">CHAMPION</div><div id="championName" class="champion-name">À déterminer</div></div>' : ''}</div>`).join('')}
+          ${publicColumnConfig.map(column => `<div class="round ${column.final ? 'final' : column.id.startsWith('left') ? 'left' : 'right'}"><div class="round-label">${column.label}</div><div id="${column.id}"></div>${column.final ? '<div id="champion" class="champion-card" style="display:none"><div class="champion-label">CHAMPION</div><div id="championName" class="champion-name"></div></div>' : ''}</div>`).join('')}
         </div>
         <script>
           const initial = ${initialState};
@@ -580,8 +595,11 @@ export default function BracketTab({ battle, crews }) {
             document.getElementById(id).innerHTML = matches.map(m => matchHtml(data.bracket?.[round]?.[m], fontSize)).join('');
           };
           const renderChampion = (data, fontSize) => {
-            const championName = data.champion?.name || 'À déterminer';
+            const championCard = document.getElementById('champion');
             const championNameEl = document.getElementById('championName');
+            const championName = data.champion?.name || '';
+            const hasChampion = Boolean(championName);
+            championCard.style.display = hasChampion ? 'block' : 'none';
             championNameEl.textContent = championName;
             championNameEl.style.fontSize = fontSize.toFixed(1) + 'px';
           };
