@@ -57,7 +57,7 @@ export default function BracketTab({ battle, crews }) {
   const displayChannelRef = useRef(null)
   const backgroundInputRef = useRef(null)
 
-  useEffect(() => { loadData() }, [battle.id, battle.top_size, crews])
+  useEffect(() => { loadData().catch(error => { console.error('Erreur chargement bracket', error); setValidated(false); setLoading(false) }) }, [battle.id, battle.top_size, crews])
 
   useEffect(() => {
     const onResize = () => setViewportWidth(window.innerWidth)
@@ -315,7 +315,7 @@ export default function BracketTab({ battle, crews }) {
     return columns
   }
 
-  const allR1Filled = Object.values(bracket[1]).every(m => m.team1 && m.team2)
+  const allR1Filled = Object.values(bracket?.[1] || {}).every(m => m.team1 && m.team2)
   const champion = bracket[finalRound]?.[1]?.winner ? bracket[finalRound][1][bracket[finalRound][1].winner] : null
   const firstColumnPairs = Math.max(1, topSize / 8)
   const firstColumnHeight = firstColumnPairs * (MATCH_H * 2 + roundGap(1)) + Math.max(0, firstColumnPairs - 1) * GB
@@ -333,7 +333,7 @@ export default function BracketTab({ battle, crews }) {
 
   // ─── Rendu d'une boîte équipe individuelle ───────────────────────────────────
   const renderTeamBox = (round, match, slotKey, side) => {
-    const m = bracket[round][match]
+    const m = bracket?.[round]?.[match] || { team1: null, team2: null, winner: null }
     const team = m[slotKey]
     const isWinner = m.winner === slotKey
     const isLoser  = m.winner && m.winner !== slotKey
@@ -395,7 +395,7 @@ export default function BracketTab({ battle, crews }) {
 
   // ─── Rendu d'un match : 2 boîtes séparées + lignes de bracket ────────────────
   const renderMatch = (round, match, side) => {
-    const m = bracket[round][match]
+    const m = bracket?.[round]?.[match] || { team1: null, team2: null, winner: null }
     const isFinale = round === finalRound
     const canUndo = bracketLocked && !!m.winner
 
