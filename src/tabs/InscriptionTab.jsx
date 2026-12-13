@@ -16,6 +16,29 @@ export default function InscriptionTab({ battle, crews, setCrews }) {
 
   const f = (k, v) => setForm(p => ({ ...p, [k]: v }))
 
+  const normalizeCrewName = (value) => String(value || '').trim().toLowerCase()
+
+  const duplicateCrewName = (value, exceptId = null) => {
+    const normalized = normalizeCrewName(value)
+    return crews.find(c => String(c.id) !== String(exceptId || '') && normalizeCrewName(c.name) === normalized)
+  }
+
+  const duplicateNameMessage = (value) =>
+    `Le nom « ${String(value || '').trim()} » est déjà utilisé dans ce battle. Ajoutez un chiffre à la fin, par exemple « ${String(value || '').trim()} 2 ».`
+
+  const isDuplicateNameError = (error) =>
+    error?.code === '23505' || String(error?.message || '').toLowerCase().includes('crews_battle_name_unique')
+
+  const broadcastCrews = (nextCrews) => {
+    if (typeof BroadcastChannel === 'undefined') return
+    const channel = new BroadcastChannel('citc_qualif_' + battle.id)
+    channel.postMessage({
+      crewsA: nextCrews.filter(c => c.cypher === 'A'),
+      crewsB: nextCrews.filter(c => c.cypher === 'B'),
+    })
+    channel.close()
+  }
+
   // Réutilise toujours le plus petit numéro libre du cercle.
   // Exemple : A1, A2, A3, puis suppression de A2, la prochaine équipe sera A2.
   const nextSticker = (cypher) => {
@@ -35,11 +58,20 @@ export default function InscriptionTab({ battle, crews, setCrews }) {
       alert('Remplissez tous les champs')
       return
     }
+    if (duplicateCrewName(form.name)) {
+      alert(duplicateNameMessage(form.name))
+      return
+    }
     setPending({ ...form, cypher, sticker: nextSticker(cypher) })
   }
 
   const confirm = async () => {
     if (!pending) return
+    if (duplicateCrewName(pending.name)) {
+      alert(duplicateNameMessage(pending.name))
+      setPending(null)
+      return
+    }
     setSaving(true)
     const { data, error } = await supabase
       .from('crews')
@@ -55,8 +87,15 @@ export default function InscriptionTab({ battle, crews, setCrews }) {
       .select()
       .single()
 
-    if (error) { alert('Erreur : ' + error.message); setSaving(false); return }
-    setCrews(prev => [...prev, data])
+    if (error) {
+      if (isDuplicateNameError(error)) alert(duplicateNameMessage(pending.name))
+      else alert('Erreur : ' + error.message)
+      setSaving(false)
+      return
+    }
+    const nextCrews = [...crews, data]
+    setCrews(nextCrews)
+    broadcastCrews(nextCrews)
     setForm(emptyForm)
     setPending(null)
     setSaving(false)
@@ -78,6 +117,10 @@ export default function InscriptionTab({ battle, crews, setCrews }) {
       alert('Remplissez tous les champs')
       return
     }
+    if (duplicateCrewName(editing.name, editing.id)) {
+      alert(duplicateNameMessage(editing.name))
+      return
+    }
 
     setSaving(true)
     const changes = {
@@ -95,12 +138,15 @@ export default function InscriptionTab({ battle, crews, setCrews }) {
       .single()
 
     if (error) {
-      alert('Impossible de modifier l’équipe : ' + error.message)
+      if (isDuplicateNameError(error)) alert(duplicateNameMessage(editing.name))
+      else alert('Impossible de modifier l’équipe : ' + error.message)
       setSaving(false)
       return
     }
 
-    setCrews(prev => prev.map(c => c.id === editing.id ? { ...c, ...data } : c))
+    const nextCrews = crews.map(c => c.id === editing.id ? { ...c, ...data } : c)
+    setCrews(nextCrews)
+    broadcastCrews(nextCrews)
     setEditing(null)
     setSaving(false)
   }
@@ -115,17 +161,19 @@ export default function InscriptionTab({ battle, crews, setCrews }) {
 
     setDeleting(crew.id)
 
-    // Les notes sont supprimées automatiquement par ON DELETE CASCADE.
-    // Les slots du bracket doivent être supprimés explicitement pour éviter
-    // qu’un ancien nom reste affiché dans un emplacement devenu vide.
-    const { error: bracketError } = await supabase
-      .from('bracket_slots')
-      .delete()
-      .eq('battle_id', battle.id)
-      .eq('crew_id', crew.id)
+    // Nettoyage explicite des données liées. Les contraintes SQL prévoient
+    // également la suppression en cascade des notes, mais ce nettoyage rend
+    // le comportement sûr même si la base existante n'a pas été migrée avec
+    // les mêmes contraintes.
+    const [{ error: qualError }, { error: top16Error }, { error: bracketError }] = await Promise.all([
+      supabase.from('qual_scores').delete().eq('battle_id', battle.id).eq('crew_id', crew.id),
+      supabase.from('top16_scores').delete().eq('battle_id', battle.id).eq('crew_id', crew.id),
+      supabase.from('bracket_slots').delete().eq('battle_id', battle.id).eq('crew_id', crew.id),
+    ])
 
-    if (bracketError) {
-      alert('Impossible de retirer l’équipe du bracket : ' + bracketError.message)
+    const cleanupError = qualError || top16Error || bracketError
+    if (cleanupError) {
+      alert('Impossible de nettoyer toutes les données de l’équipe : ' + cleanupError.message)
       setDeleting(null)
       return
     }
@@ -142,7 +190,46 @@ export default function InscriptionTab({ battle, crews, setCrews }) {
       return
     }
 
-    setCrews(prev => prev.filter(c => c.id !== crew.id))
+    const nextCrews = crews.filter(c => c.id !== crew.id)
+    setCrews(nextCrews)
+    broadcastCrews(nextCrews)
+
+    // Les classements publiés sont des instantanés JSON indépendants des
+    // tables crews. On retire donc aussi cette équipe du site public.
+    const { data: publication, error: publicationReadError } = await supabase
+      .from('published_battles')
+      .select('id, ranking, top16, bracket')
+      .eq('battle_id', battle.id)
+      .maybeSingle()
+
+    if (publicationReadError) {
+      alert('Équipe supprimée, mais impossible de vérifier la publication publique : ' + publicationReadError.message)
+    } else if (publication) {
+      const isDeletedCrew = (entry) =>
+        String(entry?.id ?? '') === String(crew.id) ||
+        String(entry?.crew_id ?? '') === String(crew.id)
+      const renumber = (items) => Array.isArray(items)
+        ? items.filter(item => !isDeletedCrew(item)).map((item, index) => ({ ...item, position: index + 1 }))
+        : []
+      const cleanBracket = Array.isArray(publication.bracket)
+        ? publication.bracket.filter(item => !isDeletedCrew(item))
+        : []
+
+      const { error: publicationUpdateError } = await supabase
+        .from('published_battles')
+        .update({
+          ranking: renumber(publication.ranking),
+          top16: renumber(publication.top16),
+          bracket: cleanBracket,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', publication.id)
+
+      if (publicationUpdateError) {
+        alert('Équipe supprimée de l’administration, mais la publication publique n’a pas pu être nettoyée : ' + publicationUpdateError.message)
+      }
+    }
+
     setDeleting(null)
   }
 
