@@ -544,17 +544,17 @@ export default function BracketTab({ battle, crews }) {
         .round.final{justify-content:center}
         .round.final>div[id]{flex:0 0 auto;min-height:0}
         .round.final #final{display:flex;flex-direction:column;justify-content:center;width:100%}
-        .round.final #champion{display:block !important;width:100%;flex:none !important}
+        .round.final #champion{display:none;width:100%;flex:none !important}
         .match{width:100%;background:#111;border:1px solid #333;border-radius:7px;overflow:hidden;box-shadow:0 4px 18px rgba(0,0,0,.28)}
         .champion-card{width:100%;margin-top:clamp(18px,2.5vh,36px);border:2px solid #f1c84b;border-radius:7px;overflow:hidden;background:#c79617;box-shadow:0 0 22px rgba(212,160,23,.5)}
         .champion-label{padding:clamp(7px,1vh,14px) 10px;background:#c79617;color:#1a1200;font-weight:900;font-size:clamp(9px,1vw,18px);letter-spacing:.04em;text-transform:uppercase;text-align:center}
         .champion-name{padding:clamp(8px,1.2vh,16px) 10px;background:#c79617;color:#1a1200;font-weight:900;text-transform:uppercase;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:clip;text-align:center}
         .final .match{border-color:#c79617;box-shadow:0 0 18px rgba(212,160,23,.2)}
-        .team{min-height:clamp(34px,5.2vh,68px);display:flex;align-items:center;padding:6px 10px;font-size:clamp(8px,1.2vw,26px);font-weight:800;text-transform:uppercase;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:clip}
+        .team{min-height:clamp(34px,5.2vh,68px);display:flex;align-items:center;justify-content:center;padding:6px 10px;font-size:clamp(9px,1.35vw,28px);font-weight:800;text-align:center;text-transform:uppercase;line-height:1.05;white-space:normal;overflow-wrap:anywhere;word-break:break-word;overflow:hidden}
         .team + .team{border-top:1px solid #333}
         .team.pending{color:#555;font-weight:600;text-transform:none}
-        .team.win{background:#3a2a05;color:#f1c84b}
-        .team.los{background:#616161;color:#f0f0f0;opacity:.8}
+        .team.win{background:#111;color:#fff}
+        .team.los{background:#111;color:#fff;opacity:.3}
         .round-label{display:none}
         @media (max-width:900px){.bracket{grid-template-columns:repeat(${publicGridColumns},minmax(120px,1fr));overflow-x:hidden}.team{font-size:clamp(8px,1.6vw,16px)}}
       </style>
@@ -581,6 +581,13 @@ export default function BracketTab({ battle, crews }) {
             if (savedBackground) applyBackground(savedBackground);
           } catch (e) {}
           const esc = (value) => String(value ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+          const fitGlobalFontSize = (names, maxSize, minSize, maxWidth) => {
+            const canvas = document.createElement('canvas');
+            const context = canvas.getContext('2d');
+            context.font = '800 ' + maxSize + 'px Arial, Helvetica, sans-serif';
+            const widest = Math.max(1, ...names.map(name => context.measureText(String(name || '')).width));
+            return widest <= maxWidth ? maxSize : Math.max(minSize, Math.floor(maxSize * maxWidth / widest));
+          };
           const matchHtml = (m, fontSize) => {
             const match = m || { team1:null, team2:null, winner:null };
             const row = (team, slot) => {
@@ -615,7 +622,10 @@ export default function BracketTab({ battle, crews }) {
             const gap = Math.max(8, window.innerWidth * 0.012);
             const boxWidth = (window.innerWidth - (padding * 2) - (gap * (columnConfig.length - 1))) / columnConfig.length;
             const usableWidth = Math.max(44, boxWidth - 22);
-            const fontSize = Math.max(7, Math.min(18, usableWidth / Math.max(longestName * 0.58, 1)));
+            // Une seule taille globale, calculée à partir du nom le plus long.
+            // Elle augmente pour les noms courts, mais reste assez petite pour
+            // que le nom le plus long reste dans sa case.
+            const fontSize = fitGlobalFontSize(allNames, 22, 9, usableWidth);
             columnConfig.forEach(column => renderColumn(column.id, data, column.round, column.matches, fontSize));
             renderChampion(data, fontSize);
           };
