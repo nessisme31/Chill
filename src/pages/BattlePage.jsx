@@ -8,12 +8,15 @@ import BracketTab       from '../tabs/BracketTab'
 const TABS = [
   { id: 'inscription',   label: 'Inscriptions' },
   { id: 'qualification', label: 'Qualification & Stats' },
-  { id: 'top16',         label: 'TOP 16' },
+  { id: 'top16',         label: 'TOP_FORMAT' },
   { id: 'bracket',       label: 'Bracket' },
 ]
 
 export default function BattlePage({ battle, onPause, onConfig, onClose }) {
   const [tab,      setTab]      = useState(() => localStorage.getItem(`citc_tab_${battle.id}`) || 'inscription')
+  const topSize = Number(battle.top_size) === 32 ? 32 : 16
+  const topTabLabel = `TOP ${topSize}`
+  const finalRound = Math.log2(topSize) + 1
   const [judges,   setJudges]   = useState([])
   const [djs,      setDjs]      = useState([])
   const [speakers, setSpeakers] = useState([])
@@ -82,7 +85,7 @@ export default function BattlePage({ battle, onPause, onConfig, onClose }) {
   const handleClose = async () => {
     setClosing(true)
     const { data: slot } = await supabase.from('bracket_slots').select('team_name')
-      .eq('battle_id', battle.id).eq('round', 4).eq('match_number', 1).eq('is_winner', true).maybeSingle()
+      .eq('battle_id', battle.id).eq('round', finalRound).eq('match_number', 1).eq('is_winner', true).maybeSingle()
     await supabase.from('battles').update({ status: 'completed', champion_name: slot?.team_name || null }).eq('id', battle.id)
     localStorage.removeItem('citc_battle_id')
     localStorage.removeItem(`citc_tab_${battle.id}`)
@@ -139,7 +142,9 @@ export default function BattlePage({ battle, onPause, onConfig, onClose }) {
 
       <div className="tabs">
         {TABS.map(t => (
-          <button key={t.id} className={`tab ${tab === t.id ? 'active' : ''}`} onClick={() => changeTab(t.id)}>{t.label}</button>
+          <button key={t.id} className={`tab ${tab === t.id ? 'active' : ''}`} onClick={() => changeTab(t.id)}>
+            {t.id === 'top16' ? topTabLabel : t.label}
+          </button>
         ))}
       </div>
 
