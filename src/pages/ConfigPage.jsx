@@ -38,6 +38,7 @@ export default function ConfigPage({ battle, onSave, onCancel }) {
   const [name,   setName]   = useState(battle?.name  || 'Chill in the City')
   const [date,   setDate]   = useState(battle?.date  || '')
   const [venue,  setVenue]  = useState(battle?.venue || '')
+  const [topSize, setTopSize] = useState(Number(battle?.top_size) === 32 ? 32 : 16)
   const [judges,   setJudges]   = useState(mkJudges())
   const [djs,      setDjs]      = useState(mkDjs())
   const [speakers, setSpeakers] = useState(mkSpeakers())
@@ -103,7 +104,7 @@ export default function ConfigPage({ battle, onSave, onCancel }) {
       let battleId = battle?.id
       if (!isEditing) {
         const { data, error } = await supabase.from('battles')
-          .insert({ name: name.trim(), date: date || null, venue: venue.trim(), status: 'active' })
+          .insert({ name: name.trim(), date: date || null, venue: venue.trim(), top_size: topSize, status: 'active' })
           .select().single()
         if (error) throw error
         battleId = data.id
@@ -113,7 +114,7 @@ export default function ConfigPage({ battle, onSave, onCancel }) {
         const cleanSpeakers = speakers.filter(s => s.name.trim())
         if (cleanSpeakers.length) await supabase.from('speakers').insert(cleanSpeakers.map((s, i) => ({ battle_id: battleId, name: s.name.trim(), position: i })))
       } else {
-        await supabase.from('battles').update({ name: name.trim(), date: date || null, venue: venue.trim() }).eq('id', battleId)
+        await supabase.from('battles').update({ name: name.trim(), date: date || null, venue: venue.trim(), top_size: topSize }).eq('id', battleId)
         await smartSave('judges',   judges,   origJudgeIds,   battleId)
         await smartSave('djs',      djs,      origDjIds,      battleId)
         await smartSave('speakers', speakers, origSpeakerIds, battleId)
@@ -148,6 +149,24 @@ export default function ConfigPage({ battle, onSave, onCancel }) {
             <div className="label">Lieu</div>
             <input className="input" value={venue} onChange={e => setVenue(e.target.value)} placeholder="Salle, ville…" />
           </div>
+        </div>
+        <hr className="divider" />
+        <div style={{ marginBottom: 20 }}>
+          <div className="label">Format de la compétition</div>
+          <select
+            className="input"
+            value={topSize}
+            onChange={e => setTopSize(Number(e.target.value))}
+            disabled={Boolean(battle?.top16_validated)}
+          >
+            <option value={16}>TOP 16</option>
+            <option value={32}>TOP 32</option>
+          </select>
+          {battle?.top16_validated && (
+            <div className="caption" style={{ marginTop: 6 }}>
+              Le format ne peut plus être modifié après l’envoi des équipes dans le bracket.
+            </div>
+          )}
         </div>
         <hr className="divider" />
         <Section label="Juges" items={judges} addLabel="Juge"
