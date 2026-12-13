@@ -261,11 +261,11 @@ export default function QualificationTab({ battle, judges, djs, speakers, crews,
   .side-a{border-right:clamp(2px,.2vw,3px) solid #fff}
 
   /* ── Battle box — dimensionné pour tenir en 16/9 ── */
-  .current-box{border:clamp(1px,.18vw,3px) solid #fff;padding:1.1vh 1.2vw;margin-bottom:1.5vh;flex-shrink:0}
+  .current-box{height:var(--current-box-height);border:clamp(1px,.18vw,3px) solid #fff;padding:1.1vh 1.2vw;margin-bottom:1.5vh;flex-shrink:0;overflow:hidden}
   .current-box-b{border-color:#cc0000}
   .now-title{font-size:clamp(10px,.9vw,18px);font-weight:900;letter-spacing:.08em;text-transform:uppercase;text-align:center;color:#fff;margin-bottom:1.1vh}
-  .bx-a,.bx-b{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.5vw;flex-shrink:0}
-  .brow{display:flex;align-items:center;justify-content:center;gap:1vw;padding:1.5vh 1.3vw;min-height:7vh;overflow:hidden}
+  .bx-a,.bx-b{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.5vw;height:var(--current-row-height);min-height:0;flex-shrink:0}
+  .brow{display:flex;align-items:center;justify-content:center;gap:1vw;height:100%;min-height:0;padding:1.5vh 1.3vw;overflow:hidden}
   .brow-a{background:#fff}
   .brow-b{background:#cc0000}
   .bstk-a,.bstk-b{flex:0 0 auto;font-size:clamp(10px,.9vw,16px);font-weight:900;line-height:1;color:#777;max-width:22%;text-align:right}
@@ -367,9 +367,15 @@ export default function QualificationTab({ battle, judges, djs, speakers, crews,
     const nextNameWidth = Math.max(44, sideWidth * .34);
     const currentMax = Math.max(26, Math.min(44, sideWidth * .072));
     const nextMax = Math.max(16, Math.min(24, sideWidth * .032));
+    // On réserve toujours assez de hauteur pour deux lignes, sur les deux cercles.
+    const currentRowHeight = Math.max(112, Math.ceil(currentMax * 2 + window.innerHeight * .035));
+    const currentBoxHeight = Math.ceil(currentRowHeight + window.innerHeight * .065);
+    document.documentElement.style.setProperty('--current-row-height', currentRowHeight + 'px');
+    document.documentElement.style.setProperty('--current-box-height', currentBoxHeight + 'px');
 
     const rows = cur.map(t => {
-      const nameSize = fitFontSize(t.name, currentMax, 16, currentNameWidth);
+      // La largeur de mesure permet deux lignes maximum sans réduire inutilement le texte.
+      const nameSize = fitFontSize(t.name, currentMax, 16, currentNameWidth * 2);
       return '<div class="brow ' + (isA?'brow-a':'brow-b') + '">' +
         '<span class="bstk-' + (isA?'a':'b') + '">' + escapeHtml(t.sticker) + '</span>' +
         '<span class="bnm-' + (isA?'a':'b') + '" style="font-size:' + nameSize + 'px">' + escapeHtml(t.name) + '</span>' +
