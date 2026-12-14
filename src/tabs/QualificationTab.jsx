@@ -3,10 +3,18 @@ import { supabase } from '../lib/supabase'
 
 const DEFAULT_PUBLIC_APP_URL = 'https://chill-nu-pied.vercel.app'
 
+function normalizePublicAppUrl(value) {
+  const raw = String(value || '').trim()
+    .replace(/^['"]|['"]$/g, '')
+    .replace(/^VITE_PUBLIC_APP_URL\s*=\s*/i, '')
+    .replace(/\/+$/, '')
+  if (!/^https?:\/\//i.test(raw)) return DEFAULT_PUBLIC_APP_URL
+  if (/ton-url-publique-vercel\.app|example\.com|chill-bu278i4tz-effet-mer\.vercel\.app/i.test(raw)) return DEFAULT_PUBLIC_APP_URL
+  try { return new URL(raw).origin } catch { return DEFAULT_PUBLIC_APP_URL }
+}
+
 const publicAppBaseUrl = () => {
-  const configured = String(import.meta.env.VITE_PUBLIC_APP_URL || '').trim().replace(/\/+$/, '')
-  const isInvalid = !configured || /ton-url-publique-vercel\.app|example\.com|chill-bu278i4tz-effet-mer\.vercel\.app/i.test(configured)
-  return isInvalid ? DEFAULT_PUBLIC_APP_URL : configured
+  return normalizePublicAppUrl(import.meta.env.VITE_PUBLIC_APP_URL)
 }
 
 // Créer des paires de battles (impair → trio final)
@@ -49,7 +57,7 @@ export default function QualificationTab({ battle, judges, djs, speakers, crews,
   const speakerAUrl = `${publicAppBaseUrl()}/speaker/A/${battle.id}`
   const speakerBUrl = `${publicAppBaseUrl()}/speaker/B/${battle.id}`
   // Keep the QR payload high-contrast for older and Honor/Android scanners.
-  const speakerQrUrl = (url) => `https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=8&qzone=4&ecc=M&color=000000&bgcolor=FFFFFF&charset-source=UTF-8&data=${encodeURIComponent(url)}`
+  const speakerQrUrl = (url) => `https://api.qrserver.com/v1/create-qr-code/?data=${encodeURIComponent(String(url).trim())}&size=300x300&margin=8&qzone=4&ecc=M&color=000000&bgcolor=FFFFFF&charset-source=UTF-8`
 
   useEffect(() => { loadAssignments() }, [battle.id])
 
