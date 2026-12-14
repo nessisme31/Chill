@@ -1,9 +1,11 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { supabase } from '../lib/supabase'
 
-const publicAppBaseUrl = () => (
-  String(import.meta.env.VITE_PUBLIC_APP_URL || window.location.origin).replace(/\/+$/, '')
-)
+const publicAppBaseUrl = () => {
+  const configured = String(import.meta.env.VITE_PUBLIC_APP_URL || '').trim().replace(/\/+$/, '')
+  const isPlaceholder = !configured || /ton-url-publique-vercel\.app|example\.com/i.test(configured)
+  return isPlaceholder ? window.location.origin : configured
+}
 
 // Créer des paires de battles (impair → trio final)
 function makePairs(arr) {
