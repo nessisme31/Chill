@@ -1,10 +1,12 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { supabase } from '../lib/supabase'
 
+const DEFAULT_PUBLIC_APP_URL = 'https://chill-nu-pied.vercel.app'
+
 const publicAppBaseUrl = () => {
   const configured = String(import.meta.env.VITE_PUBLIC_APP_URL || '').trim().replace(/\/+$/, '')
-  const isPlaceholder = !configured || /ton-url-publique-vercel\.app|example\.com/i.test(configured)
-  return isPlaceholder ? window.location.origin : configured
+  const isInvalid = !configured || /ton-url-publique-vercel\.app|example\.com|chill-bu278i4tz-effet-mer\.vercel\.app/i.test(configured)
+  return isInvalid ? DEFAULT_PUBLIC_APP_URL : configured
 }
 
 // Créer des paires de battles (impair → trio final)
