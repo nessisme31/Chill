@@ -16,13 +16,13 @@ body { background: #000; color: #fff; font-family: Arial, Helvetica, sans-serif;
 .live-champion div { font-size: clamp(10px, .8vw, 16px); font-weight: 900; letter-spacing: .08em; margin-bottom: 8px; }
 .live-champion strong { display: block; overflow-wrap: anywhere; word-break: break-word; }
 .live-circles-page { width: 100vw; min-height: 100vh; background: #000; color: #fff; display: grid; grid-template-columns: minmax(0, 1fr) 2px minmax(0, 1fr); column-gap: 2vw; position: relative; padding: 2vh 2vw; }
-.circles-logo { position: absolute; z-index: 2; left: 50%; top: 1vh; transform: translateX(-50%); width: clamp(120px, 14vw, 230px); height: 12vh; display: flex; align-items: center; justify-content: center; background: #000; padding: 0 12px; }
+.circles-logo { position: absolute; z-index: 2; left: 50%; top: .5vh; transform: translateX(-50%); width: clamp(180px, 18vw, 320px); height: 17vh; display: flex; align-items: center; justify-content: center; background: #000; padding: 0 20px; }
 .circles-logo img { max-width: 100%; max-height: 100%; object-fit: contain; }
 .circles-divider { grid-column: 2; width: 2px; align-self: stretch; margin-top: 13vh; background: #fff; min-height: 87%; }
 .circle-side { min-width: 0; padding-top: 1vh; display: flex; flex-direction: column; min-height: 96vh; }
 .circle-a { grid-column: 1; }
 .circle-b { grid-column: 3; }
-.circle-header { margin: 0 0 3vh; width: 100%; padding: 1.4vh 1vw; text-align: center; font-size: clamp(24px, 3.1vw, 58px); font-weight: 900; text-transform: uppercase; letter-spacing: .03em; }
+.circle-header { margin: 0 auto 3vh; width: fit-content; max-width: 100%; padding: 1.4vh 3vw; text-align: center; font-size: clamp(24px, 3.1vw, 58px); font-weight: 900; text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; }
 .circle-a .circle-header { background: #fff; color: #000; }
 .circle-b .circle-header { background: #e60000; color: #fff; }
 .circle-current { height: clamp(150px, 19vh, 230px); border: 3px solid #fff; padding: 1.2vh 1vw; flex-shrink: 0; overflow: hidden; }
@@ -33,7 +33,7 @@ body { background: #000; color: #fff; font-family: Arial, Helvetica, sans-serif;
 .circle-current-team { min-width: 0; background: #fff; color: #000; display: flex; align-items: center; justify-content: center; gap: .45vw; padding: 1vh .8vw; text-align: center; line-height: 1; overflow: hidden; }
 .circle-b .circle-current-team { background: #e60000; color: #fff; }
 .circle-current-team small { flex: 0 0 auto; font-size: clamp(10px, .8vw, 16px); font-weight: 900; opacity: .65; }
-.circle-current-team strong { min-width: 0; font-size: clamp(18px, 2.1vw, 40px); text-transform: uppercase; overflow-wrap: anywhere; word-break: break-word; }
+.circle-current-team strong { min-width: 0; font-size: clamp(18px, 2.1vw, 40px); font-weight: 900; text-transform: uppercase; overflow-wrap: anywhere; word-break: break-word; }
 .circle-follow-title { margin: 2.2vh 0 1vh; }
 .circle-follow-list { display: flex; flex-direction: column; gap: .8vh; overflow: hidden; }
 .circle-follow { display: grid; align-items: center; gap: .45vw; min-height: clamp(28px, 4vh, 48px); padding: .7vh .7vw; text-align: center; font-weight: 800; text-transform: uppercase; overflow: hidden; }
@@ -54,3 +54,90 @@ body { background: #000; color: #fff; font-family: Arial, Helvetica, sans-serif;
 .live-circles-stage .live-circles-page { width: 100%; height: 100%; min-height: 0; padding: 0; }
 .live-circles-stage .circle-side { min-height: 100%; }
 .live-circles-stage .circles-divider { min-height: 0; }
+
+/* Public bracket reference layout: flat white cards on a black 16:9 canvas. */
+.live-bracket-stage {
+  width: 1600px;
+  height: 900px;
+  padding: 0;
+  overflow: hidden;
+  background-color: #000;
+}
+.public-bracket-canvas {
+  position: relative;
+  width: 1600px;
+  height: 900px;
+  overflow: hidden;
+  background: #000;
+}
+.public-bracket-match {
+  position: absolute;
+  width: 184px;
+  height: 84px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.public-bracket-team {
+  width: 184px;
+  height: 40px;
+  flex: 0 0 40px;
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  border-radius: 8px;
+  background: #fff;
+  color: #090909;
+  font-size: 25px;
+  font-weight: 900;
+  line-height: .95;
+  letter-spacing: .01em;
+  text-transform: uppercase;
+  white-space: normal;
+  overflow: hidden;
+  direction: ltr;
+}
+.public-bracket-final .public-bracket-team { flex: 0 0 184px; }
+.public-bracket-team.align-left { justify-content: flex-start; text-align: left; }
+.public-bracket-team.align-right { justify-content: flex-end; text-align: right; }
+.public-bracket-label { display: block; min-width: 0; max-width: 100%; overflow: visible; text-overflow: clip; white-space: nowrap; line-height: .95; }
+.public-bracket-label.multiline { white-space: normal; overflow-wrap: anywhere; word-break: break-word; text-overflow: clip; line-height: .9; }
+.public-bracket-team.winner { opacity: 1; }
+.public-bracket-team.loser { opacity: .3; }
+.public-bracket-final {
+  position: absolute;
+  left: 596px;
+  width: 413px;
+  height: 40px;
+  display: flex;
+  gap: 45px;
+}
+.public-bracket-champion {
+  position: absolute;
+  top: 500px;
+  left: 50%;
+  width: 360px;
+  transform: translateX(-50%);
+  padding: 10px 14px;
+  border: 2px solid #f1c84b;
+  border-radius: 8px;
+  background: #c79617;
+  color: #1a1200;
+  box-shadow: 0 0 22px rgba(212,160,23,.45);
+  text-align: center;
+  text-transform: uppercase;
+}
+.public-bracket-champion div {
+  margin-bottom: 5px;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: .08em;
+}
+.public-bracket-champion strong {
+  display: block;
+  font-size: 22px;
+  font-weight: 900;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: normal;
+}
