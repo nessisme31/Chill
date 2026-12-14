@@ -155,11 +155,14 @@ function PublicBracket({ battle, slots }) {
   for (let i = 0; i < firstRoundCount; i++) {
     positionsByRound[1].push(firstRoundTop + i * (matchHeight + matchGap))
   }
-  for (let round = 2; round <= sideRounds; round++) {
+  if (sideRounds >= 2) {
+    positionsByRound[2] = positionsByRound[1].map(top => top + (matchHeight - teamHeight) / 2)
+  }
+  for (let round = 3; round <= sideRounds; round++) {
     const previous = positionsByRound[round - 1]
     positionsByRound[round] = []
     for (let i = 0; i < previous.length; i += 2) {
-      positionsByRound[round].push(((previous[i] + previous[i + 1]) / 2) + teamHeight / 2 - matchHeight / 2)
+      positionsByRound[round].push((previous[i] + previous[i + 1]) / 2)
     }
   }
 
@@ -170,41 +173,47 @@ function PublicBracket({ battle, slots }) {
     : leftX.map(x => 1600 - teamWidth - x)
   const finalTop = 900 / 2 - teamHeight / 2
 
+  const renderSideRound = (side, round, roundIndex) => {
+    const totalMatches = size / (2 ** round)
+    const sideMatchCount = totalMatches / 2
+    const startMatch = side === 'left' ? 1 : sideMatchCount + 1
+    const x = side === 'left' ? leftX[roundIndex] : rightX[roundIndex]
+
+    if (round === 1) {
+      return Array.from({ length: sideMatchCount }, (_, index) => {
+        const matchNumber = startMatch + index
+        const match = bracket[round]?.[matchNumber] || {}
+        return (
+          <div key={`${side}-${round}-${matchNumber}`} className="public-bracket-match" style={{ left: x, top: positionsByRound[round][index] }}>
+            <TeamCard team={match.team1} winner={match.winner === 'team1'} loser={Boolean(match.winner && match.winner !== 'team1')} side={side} fontSize={fontSize} />
+            <TeamCard team={match.team2} winner={match.winner === 'team2'} loser={Boolean(match.winner && match.winner !== 'team2')} side={side} fontSize={fontSize} />
+          </div>
+        )
+      })
+    }
+
+    // From round two onward, show one slot per previous-round match.
+    // This is the compact layout used in the reference image.
+    return Array.from({ length: totalMatches }, (_, slotIndex) => {
+      const matchNumber = startMatch + Math.floor(slotIndex / 2)
+      const slotKey = slotIndex % 2 === 0 ? 'team1' : 'team2'
+      const match = bracket[round]?.[matchNumber] || {}
+      const team = match[slotKey]
+      return (
+        <div key={`${side}-${round}-${matchNumber}-${slotKey}`} className="public-bracket-match public-bracket-single" style={{ left: x, top: positionsByRound[round][slotIndex] }}>
+          <TeamCard team={team} winner={match.winner === slotKey} loser={Boolean(match.winner && match.winner !== slotKey)} side={side} fontSize={fontSize} />
+        </div>
+      )
+    })
+  }
+
   return (
     <div className="live-viewport">
       <style>{PUBLIC_BRACKET_STYLE}</style>
       <div className="live-bracket-stage" style={{ transform: `scale(${scale})`, backgroundImage: battle.display_payload?.background ? `url(\"${battle.display_payload.background}\")` : undefined }}>
         <div className={`public-bracket-canvas top-${size}`}>
-          {Array.from({ length: sideRounds }, (_, roundIndex) => {
-            const round = roundIndex + 1
-            const count = size / (2 ** round) / 2
-            const matchNumbers = Array.from({ length: count }, (_, i) => i + 1)
-            return matchNumbers.map((matchNumber, index) => {
-              const match = bracket[round]?.[matchNumber] || {}
-              return (
-                <div key={`left-${round}-${matchNumber}`} className="public-bracket-match" style={{ left: leftX[roundIndex], top: positionsByRound[round][index] }}>
-                  <TeamCard team={match.team1} winner={match.winner === 'team1'} loser={Boolean(match.winner && match.winner !== 'team1')} side="left" fontSize={fontSize} />
-                  <TeamCard team={match.team2} winner={match.winner === 'team2'} loser={Boolean(match.winner && match.winner !== 'team2')} side="left" fontSize={fontSize} />
-                </div>
-              )
-            })
-          })}
-
-          {Array.from({ length: sideRounds }, (_, roundIndex) => {
-            const round = roundIndex + 1
-            const count = size / (2 ** round) / 2
-            const rightStart = count + 1
-            return Array.from({ length: count }, (_, index) => {
-              const matchNumber = rightStart + index
-              const match = bracket[round]?.[matchNumber] || {}
-              return (
-                <div key={`right-${round}-${matchNumber}`} className="public-bracket-match" style={{ left: rightX[roundIndex], top: positionsByRound[round][index] }}>
-                  <TeamCard team={match.team1} winner={match.winner === 'team1'} loser={Boolean(match.winner && match.winner !== 'team1')} side="right" fontSize={fontSize} />
-                  <TeamCard team={match.team2} winner={match.winner === 'team2'} loser={Boolean(match.winner && match.winner !== 'team2')} side="right" fontSize={fontSize} />
-                </div>
-              )
-            })
-          })}
+          {Array.from({ length: sideRounds }, (_, roundIndex) => renderSideRound('left', roundIndex + 1, roundIndex))}
+          {Array.from({ length: sideRounds }, (_, roundIndex) => renderSideRound('right', roundIndex + 1, roundIndex))}
 
           <div className="public-bracket-final" style={{ top: finalTop }}>
             <TeamCard team={finalMatch?.team1} winner={finalMatch?.winner === 'team1'} loser={Boolean(finalMatch?.winner && finalMatch.winner !== 'team1')} side="left" fontSize={fontSize} />
