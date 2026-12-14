@@ -110,13 +110,14 @@ const PUBLIC_BRACKET_STYLE = `
   .live-viewport{width:100vw;height:100vh;overflow:hidden;background:#000;display:flex;align-items:center;justify-content:center}
   .live-bracket-stage{width:1600px;height:900px;padding:0;overflow:hidden;background:#000;background-size:cover;background-position:center;flex:0 0 auto;transform-origin:center center}
   .public-bracket-canvas{position:relative;width:1600px;height:900px;overflow:hidden;background:#000}
-  .public-bracket-match{position:absolute;width:180px;height:84px;display:flex;flex-direction:column;gap:4px}
-  .public-bracket-team{width:180px;height:40px;flex:0 0 40px;display:flex;align-items:center;padding:0 14px;border-radius:8px;background:#fff;color:#090909;font-size:25px;font-weight:900;line-height:1;letter-spacing:.01em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:ltr}
+  .public-bracket-match{position:absolute;width:184px;height:84px;display:flex;flex-direction:column;gap:4px}
+  .public-bracket-team{width:184px;height:40px;flex:0 0 40px;display:flex;align-items:center;padding:0 14px;border-radius:8px;background:#fff;color:#090909;font-size:25px;font-weight:900;line-height:1;letter-spacing:.01em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:ltr}
+  .public-bracket-final .public-bracket-team{flex:0 0 184px}
   .public-bracket-team.align-left{justify-content:flex-start;text-align:left}
   .public-bracket-team.align-right{justify-content:flex-end;text-align:right}
   .public-bracket-team.winner{opacity:1}
   .public-bracket-team.loser{opacity:.3}
-  .public-bracket-final{position:absolute;left:590px;width:420px;height:40px;display:flex;gap:60px}
+  .public-bracket-final{position:absolute;left:596px;width:413px;height:40px;display:flex;gap:45px}
   .public-bracket-champion{position:absolute;top:500px;left:50%;width:360px;transform:translateX(-50%);padding:10px 14px;border:2px solid #f1c84b;border-radius:8px;background:#c79617;color:#1a1200;box-shadow:0 0 22px rgba(212,160,23,.45);text-align:center;text-transform:uppercase}
   .public-bracket-champion div{margin-bottom:5px;font-size:13px;font-weight:900;letter-spacing:.08em}
   .public-bracket-champion strong{display:block;font-size:22px;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -162,8 +163,11 @@ function PublicBracket({ battle, slots }) {
     }
   }
 
-  const leftX = sideRounds === 4 ? [20, 200, 330, 420] : [100, 280, 410]
-  const rightX = leftX.map(x => 1600 - 180 - x)
+  const teamWidth = 184
+  const leftX = sideRounds === 4 ? [44, 242, 378, 470] : [150, 330, 462]
+  const rightX = sideRounds === 4
+    ? [1379, 1179, 1044, 953]
+    : leftX.map(x => 1600 - teamWidth - x)
   const finalTop = 900 / 2 - teamHeight / 2
 
   return (
