@@ -1,0 +1,56 @@
+.speaker-page {
+  min-height: 100vh;
+  padding: 28px clamp(20px, 5vw, 90px) 50px;
+  background: #000;
+  color: #fff;
+  font-family: Arial, Helvetica, sans-serif;
+}
+.speaker-page-b { --speaker-accent: #e00000; }
+.speaker-page-a { --speaker-accent: #fff; }
+.speaker-header {
+  max-width: 1180px;
+  margin: 0 auto 24px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #333;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 20px;
+}
+.speaker-kicker { font-size: 11px; letter-spacing: 3px; font-weight: 800; color: #aaa; }
+.speaker-header h1 { margin: 7px 0 5px; font-size: clamp(24px, 3vw, 46px); text-transform: uppercase; }
+.speaker-meta { color: #aaa; font-size: 13px; }
+.speaker-live { color: #4ade80; font-weight: 900; font-size: 13px; white-space: nowrap; }
+.speaker-current, .speaker-upcoming {
+  max-width: 1180px;
+  margin: 0 auto 24px;
+  border: 2px solid var(--speaker-accent);
+  padding: 16px;
+}
+.speaker-section-title { text-align: center; font-weight: 900; letter-spacing: 2px; font-size: 14px; text-transform: uppercase; margin-bottom: 14px; }
+.speaker-current-teams { display: grid; gap: 12px; align-items: stretch; }
+.speaker-current-teams.count-1 { grid-template-columns: 1fr; }
+.speaker-current-teams.count-2 { grid-template-columns: 1fr 1fr; }
+.speaker-current-teams.count-3 { grid-template-columns: 1fr 1fr 1fr; }
+.speaker-current-slot { min-width: 0; display: flex; align-items: stretch; gap: 12px; }
+.speaker-current-slot .speaker-team { flex: 1; }
+.speaker-vs { display: flex; align-items: center; font-weight: 900; letter-spacing: 1px; }
+.speaker-team { min-width: 0; padding: 14px 16px; background: #fff; color: #111; border-radius: 8px; display: flex; flex-direction: column; gap: 5px; }
+.speaker-team-b { background: var(--speaker-accent); color: #fff; }
+.speaker-team small { font-size: 12px; font-weight: 900; opacity: .7; }
+.speaker-team strong { font-size: clamp(22px, 3vw, 44px); line-height: 1.05; text-transform: uppercase; overflow-wrap: anywhere; }
+.speaker-team span { font-size: 13px; opacity: .65; }
+.speaker-upcoming-list { display: flex; flex-direction: column; gap: 6px; max-height: 62vh; overflow-y: auto; padding-right: 5px; }
+.speaker-upcoming-row { display: grid; grid-template-columns: 110px minmax(0, 1fr); align-items: center; gap: 12px; padding: 10px 12px; background: #fff; color: #111; border-radius: 5px; }
+.speaker-page-b .speaker-upcoming-row { background: var(--speaker-accent); color: #fff; }
+.speaker-battle-number { font-size: 10px; font-weight: 900; letter-spacing: 1px; opacity: .65; }
+.speaker-upcoming-teams { font-size: clamp(15px, 1.7vw, 25px); font-weight: 800; text-transform: uppercase; overflow-wrap: anywhere; }
+.speaker-upcoming-teams em { font-style: normal; opacity: .55; margin: 0 8px; }
+.speaker-empty, .speaker-empty-inline { color: #aaa; text-align: center; padding: 35px 15px; }
+.speaker-empty { min-height: 100vh; display: grid; place-items: center; background: #000; }
+@media (max-width: 760px) {
+  .speaker-current-teams.count-2, .speaker-current-teams.count-3 { grid-template-columns: 1fr; }
+  .speaker-current-slot { flex-direction: column; }
+  .speaker-vs { justify-content: center; }
+  .speaker-upcoming-row { grid-template-columns: 1fr; gap: 4px; }
+}
