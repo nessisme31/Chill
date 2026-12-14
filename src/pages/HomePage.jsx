@@ -3,6 +3,16 @@ import { supabase } from '../lib/supabase'
 
 const DEFAULT_PUBLIC_APP_URL = 'https://chill-nu-pied.vercel.app'
 
+function normalizePublicAppUrl(value) {
+  const raw = String(value || '').trim()
+    .replace(/^['"]|['"]$/g, '')
+    .replace(/^VITE_PUBLIC_APP_URL\s*=\s*/i, '')
+    .replace(/\/+$/, '')
+  if (!/^https?:\/\//i.test(raw)) return DEFAULT_PUBLIC_APP_URL
+  if (/ton-url-publique-vercel\.app|example\.com|chill-bu278i4tz-effet-mer\.vercel\.app/i.test(raw)) return DEFAULT_PUBLIC_APP_URL
+  try { return new URL(raw).origin } catch { return DEFAULT_PUBLIC_APP_URL }
+}
+
 export default function HomePage({ onNewBattle, onOpenBattle }) {
   const [battles,  setBattles]  = useState([])
   const [loading,  setLoading]  = useState(true)
@@ -35,9 +45,7 @@ export default function HomePage({ onNewBattle, onOpenBattle }) {
 
   const activeBattles    = battles.filter(b => b.status !== 'completed')
   const completedBattles = battles.filter(b => b.status === 'completed')
-  const configuredPublicUrl = String(import.meta.env.VITE_PUBLIC_APP_URL || '').trim().replace(/\/+$/, '')
-  const isInvalidPublicUrl = !configuredPublicUrl || /ton-url-publique-vercel\.app|example\.com|chill-bu278i4tz-effet-mer\.vercel\.app/i.test(configuredPublicUrl)
-  const loginBaseUrl = isInvalidPublicUrl ? DEFAULT_PUBLIC_APP_URL : configuredPublicUrl
+  const loginBaseUrl = normalizePublicAppUrl(import.meta.env.VITE_PUBLIC_APP_URL)
   const loginUrl = `${loginBaseUrl}/`
   // Honor/Android scanners are more reliable with a standard positive QR:
   // dark modules on a light background, with a proper quiet zone.
