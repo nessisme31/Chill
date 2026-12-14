@@ -35,6 +35,26 @@ function fitTextSize(value, maxSize, minSize, maxWidth) {
   return Math.max(minSize, Math.floor(maxSize * maxWidth / measured))
 }
 
+function measureTextWidth(value, size) {
+  if (typeof document === 'undefined') return 0
+  const canvas = document.createElement('canvas')
+  const context = canvas.getContext('2d')
+  if (!context) return 0
+  context.font = `900 ${size}px Arial Black, Arial, sans-serif`
+  return context.measureText(String(value || '')).width
+}
+
+function fitBracketLabel(value, maxSize, maxWidth) {
+  const oneLineSize = fitTextSize(value, maxSize, 8, maxWidth)
+  if (measureTextWidth(value, oneLineSize) <= maxWidth + 1) {
+    return { fontSize: oneLineSize, multiline: false }
+  }
+  return {
+    fontSize: fitTextSize(value, maxSize, 8, maxWidth * 2),
+    multiline: true,
+  }
+}
+
 function circleNameStyle(name, maxWidthRatio, maxSize, minSize) {
   const viewportWidth = typeof window === 'undefined' ? 1920 : Math.max(window.innerWidth, 1280)
   const fontSize = fitTextSize(name, maxSize, minSize, viewportWidth * maxWidthRatio * 2)
@@ -111,27 +131,28 @@ const PUBLIC_BRACKET_STYLE = `
   .live-bracket-stage{width:1600px;height:900px;padding:0;overflow:hidden;background:#000;background-size:cover;background-position:center;flex:0 0 auto;transform-origin:center center}
   .public-bracket-canvas{position:relative;width:1600px;height:900px;overflow:hidden;background:#000}
   .public-bracket-match{position:absolute;width:184px;height:84px;display:flex;flex-direction:column;gap:4px}
-  .public-bracket-team{width:184px;height:40px;flex:0 0 40px;display:flex;align-items:center;padding:0 14px;border-radius:8px;background:#fff;color:#090909;font-size:25px;font-weight:900;line-height:1;letter-spacing:.01em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:ltr}
+  .public-bracket-team{width:184px;height:40px;flex:0 0 40px;display:flex;align-items:center;padding:0 14px;border-radius:8px;background:#fff;color:#090909;font-size:25px;font-weight:900;line-height:.95;letter-spacing:.01em;text-transform:uppercase;white-space:normal;overflow:hidden;direction:ltr}
   .public-bracket-final .public-bracket-team{flex:0 0 184px}
   .public-bracket-team.align-left{justify-content:flex-start;text-align:left}
   .public-bracket-team.align-right{justify-content:flex-end;text-align:right}
-  .public-bracket-label{display:block;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .public-bracket-label{display:block;min-width:0;max-width:100%;overflow:visible;text-overflow:clip;white-space:nowrap;line-height:.95}
+  .public-bracket-label.multiline{white-space:normal;overflow-wrap:anywhere;word-break:break-word;text-overflow:clip;line-height:.9;text-align:inherit}
   .public-bracket-team.winner{opacity:1}
   .public-bracket-team.loser{opacity:.3}
   .public-bracket-final{position:absolute;left:596px;width:413px;height:40px;display:flex;gap:45px}
   .public-bracket-champion{position:absolute;top:500px;left:50%;width:360px;transform:translateX(-50%);padding:10px 14px;border:2px solid #f1c84b;border-radius:8px;background:#c79617;color:#1a1200;box-shadow:0 0 22px rgba(212,160,23,.45);text-align:center;text-transform:uppercase}
   .public-bracket-champion div{margin-bottom:5px;font-size:13px;font-weight:900;letter-spacing:.08em}
-  .public-bracket-champion strong{display:block;font-size:22px;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .public-bracket-champion strong{display:block;font-size:22px;font-weight:900;overflow-wrap:anywhere;word-break:break-word;white-space:normal}
 `
 
 function TeamCard({ team, winner, loser, side = 'left', fontSize }) {
   const label = team ? teamName(team) : '?'
   // Keep a small safety margin inside the 184px card. Short names keep the
   // global size, while only names that need it are reduced individually.
-  const fittedFontSize = fitTextSize(label, Number(fontSize) || 25, 10, 136)
+  const fitted = fitBracketLabel(label, Number(fontSize) || 25, 136)
   return (
     <div className={`public-bracket-team ${side === 'right' ? 'align-right' : 'align-left'} ${winner ? 'winner' : ''} ${loser ? 'loser' : ''}`}>
-      <span className="public-bracket-label" style={{ fontSize: `${fittedFontSize}px` }}>{label}</span>
+      <span className={`public-bracket-label ${fitted.multiline ? 'multiline' : ''}`} style={{ fontSize: `${fitted.fontSize}px` }}>{label}</span>
     </div>
   )
 }
