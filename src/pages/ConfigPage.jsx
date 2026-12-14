@@ -3,10 +3,18 @@ import { supabase } from '../lib/supabase'
 
 const DEFAULT_PUBLIC_APP_URL = 'https://chill-nu-pied.vercel.app'
 
+function normalizePublicAppUrl(value) {
+  const raw = String(value || '').trim()
+    .replace(/^['"]|['"]$/g, '')
+    .replace(/^VITE_PUBLIC_APP_URL\s*=\s*/i, '')
+    .replace(/\/+$/, '')
+  if (!/^https?:\/\//i.test(raw)) return DEFAULT_PUBLIC_APP_URL
+  if (/ton-url-publique-vercel\.app|example\.com|chill-bu278i4tz-effet-mer\.vercel\.app/i.test(raw)) return DEFAULT_PUBLIC_APP_URL
+  try { return new URL(raw).origin } catch { return DEFAULT_PUBLIC_APP_URL }
+}
+
 const publicAppBaseUrl = () => {
-  const configured = String(import.meta.env.VITE_PUBLIC_APP_URL || '').trim().replace(/\/+$/, '')
-  const isInvalid = !configured || /ton-url-publique-vercel\.app|example\.com|chill-bu278i4tz-effet-mer\.vercel\.app/i.test(configured)
-  return isInvalid ? DEFAULT_PUBLIC_APP_URL : configured
+  return normalizePublicAppUrl(import.meta.env.VITE_PUBLIC_APP_URL)
 }
 
 // ⚠️ Section doit être en dehors de ConfigPage pour éviter le bug de refocus
