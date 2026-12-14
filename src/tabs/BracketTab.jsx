@@ -521,8 +521,8 @@ export default function BracketTab({ battle, crews }) {
       alert('Impossible d’ouvrir l’affichage public : ' + error.message)
       return
     }
-    window.open(url, 'citc-live-display')
     try { await navigator.clipboard?.writeText(url) } catch {}
+    alert('Affichage public mis à jour')
   }
 
   // ─── Impression ──────────────────────────────────────────────────────────────
