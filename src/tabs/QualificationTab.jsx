@@ -242,8 +242,8 @@ export default function QualificationTab({ battle, judges, djs, speakers, crews,
       alert('Impossible d’ouvrir l’affichage public : ' + error.message)
       return
     }
-    window.open(url, 'citc-live-display')
     try { await navigator.clipboard?.writeText(url) } catch {}
+    alert('Affichage public mis à jour')
   }
 
   return (
