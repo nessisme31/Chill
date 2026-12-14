@@ -1,6 +1,10 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { supabase } from '../lib/supabase'
 
+const publicAppBaseUrl = () => (
+  String(import.meta.env.VITE_PUBLIC_APP_URL || window.location.origin).replace(/\/+$/, '')
+)
+
 // Créer des paires de battles (impair → trio final)
 function makePairs(arr) {
   if (arr.length === 0) return []
@@ -232,7 +236,7 @@ export default function QualificationTab({ battle, judges, djs, speakers, crews,
   }
 
   const openDisplayMode = async () => {
-    const url = `${window.location.origin}/live/${battle.id}`
+    const url = `${publicAppBaseUrl()}/live/${battle.id}`
     const { error } = await supabase.from('battles').update({
       display_mode: 'circles',
       display_payload: { idxA, idxB },
