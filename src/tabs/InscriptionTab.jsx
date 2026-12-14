@@ -337,9 +337,9 @@ export default function InscriptionTab({ battle, crews, setCrews }) {
         </div>
       )}
 
-      <div className="grid2">
+      <div className="inscription-admin-layout">
         {/* Form */}
-        <div>
+        <div className="inscription-form-panel">
           <div className="card">
             <div className="title-sm" style={{ marginBottom: 16 }}>Nouvelle inscription</div>
             <div style={{ marginBottom: 12 }}>
@@ -387,9 +387,9 @@ export default function InscriptionTab({ battle, crews, setCrews }) {
         </div>
 
         {/* Two-column list */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <div style={{ display: 'contents' }}>
           {/* Cypher A */}
-          <div className="card" style={{ border: '1px solid var(--border2)' }}>
+          <div className="card inscription-circle-card inscription-circle-a" style={{ border: '1px solid var(--border2)' }}>
             <div className="flex-between" style={{ marginBottom: 12 }}>
               <div className="title-sm">Cercle A</div>
               <span className="badge-a">{crewsA.length}</span>
@@ -401,7 +401,7 @@ export default function InscriptionTab({ battle, crews, setCrews }) {
           </div>
 
           {/* Cypher B */}
-          <div className="card" style={{ border: '1px solid #3d0000' }}>
+          <div className="card inscription-circle-card inscription-circle-b" style={{ border: '1px solid #3d0000' }}>
             <div className="flex-between" style={{ marginBottom: 12 }}>
               <div className="title-sm" style={{ color: 'var(--red)' }}>Cercle B</div>
               <span className="badge-b">{crewsB.length}</span>
