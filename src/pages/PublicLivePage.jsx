@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import './PublicLivePage.css'
 
@@ -267,14 +267,16 @@ function CircleSide({ side, crews, index }) {
   const followListRef = useRef(null)
   const [hiddenUpcomingCount, setHiddenUpcomingCount] = useState(0)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const measureHiddenRows = () => {
       const list = followListRef.current
       if (!list) return
       const rows = Array.from(list.children)
+      const listRect = list.getBoundingClientRect()
       let visibleRows = 0
       for (const row of rows) {
-        if (row.offsetTop + row.offsetHeight <= list.clientHeight + 1) visibleRows += 1
+        const rowRect = row.getBoundingClientRect()
+        if (rowRect.bottom <= listRect.bottom + 1) visibleRows += 1
         else break
       }
       const hiddenCount = upcoming.slice(visibleRows).reduce((total, pair) => total + pair.length, 0)
@@ -291,7 +293,7 @@ function CircleSide({ side, crews, index }) {
       observer?.disconnect()
       window.removeEventListener('resize', measureHiddenRows)
     }
-  }, [upcoming])
+  }, [upcoming.length, index])
 
   return (
     <section className={`circle-side ${isA ? 'circle-a' : 'circle-b'}`}>
