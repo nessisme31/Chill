@@ -49,6 +49,17 @@ function buildBracket(size, slots) {
   return bracket
 }
 
+function useStageScale(width, height) {
+  const [scale, setScale] = useState(1)
+  useEffect(() => {
+    const resize = () => setScale(Math.min(window.innerWidth / width, window.innerHeight / height))
+    resize()
+    window.addEventListener('resize', resize)
+    return () => window.removeEventListener('resize', resize)
+  }, [width, height])
+  return scale
+}
+
 function TeamCard({ team, winner, loser, fontSize }) {
   return (
     <div className={`live-team ${winner ? 'winner' : ''} ${loser ? 'loser' : ''}`} style={{ fontSize }}>
@@ -78,9 +89,11 @@ function PublicBracket({ battle, slots }) {
   const fontSize = clamp(22 - longest * .18, 10, 22)
   const finalMatch = bracket[finalRound]?.[1]
   const champion = finalMatch?.winner ? finalMatch[finalMatch.winner] : null
+  const scale = useStageScale(1600, 900)
 
   return (
-    <div className="live-bracket-page" style={{ backgroundImage: battle.display_payload?.background ? `url(\"${battle.display_payload.background}\")` : undefined, backgroundSize: 'cover', backgroundPosition: 'center' }}>
+    <div className="live-viewport">
+      <div className="live-bracket-stage" style={{ transform: `scale(${scale})`, backgroundImage: battle.display_payload?.background ? `url(\"${battle.display_payload.background}\")` : undefined }}>
       <div className="live-bracket-grid" style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(110px, 1fr))` }}>
         {columns.map(column => (
           <div key={column.id} className={`live-round ${column.side === 'final' ? 'final' : ''}`}>
@@ -101,6 +114,7 @@ function PublicBracket({ battle, slots }) {
             )}
           </div>
         ))}
+      </div>
       </div>
     </div>
   )
@@ -138,12 +152,15 @@ function CircleSide({ side, crews, index }) {
 }
 
 function PublicCircles({ crews, payload }) {
+  const scale = useStageScale(1920, 1080)
   return (
-    <div className="live-circles-page">
+    <div className="live-viewport">
+      <div className="live-circles-stage" style={{ transform: `scale(${scale})` }}>
       <div className="circles-logo"><img src="/CITC-Stamp-White.png" alt="Chill in the City" /></div>
       <CircleSide side="A" crews={crews} index={Number(payload?.idxA) || 0} />
       <div className="circles-divider" />
       <CircleSide side="B" crews={crews} index={Number(payload?.idxB) || 0} />
+      </div>
     </div>
   )
 }
