@@ -2,12 +2,12 @@ import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 
 // ⚠️ Section doit être en dehors de ConfigPage pour éviter le bug de refocus
-function Section({ label, items, onAdd, onRm, onUpd, addLabel }) {
+function Section({ label, items, onAdd, onRm, onUpd, addLabel, readOnly = false }) {
   return (
     <div style={{ marginBottom: 20 }}>
       <div className="flex-between" style={{ marginBottom: 12 }}>
         <div className="label" style={{ margin: 0 }}>{label}</div>
-        <button className="btn btn-ghost btn-sm" onClick={onAdd}>+ {addLabel}</button>
+        {!readOnly && <button className="btn btn-ghost btn-sm" onClick={onAdd}>+ {addLabel}</button>}
       </div>
       {items.map((x, i) => (
         <div key={x.uid ?? x.id ?? i} className="flex" style={{ marginBottom: 8 }}>
@@ -17,8 +17,9 @@ function Section({ label, items, onAdd, onRm, onUpd, addLabel }) {
             onChange={e => onUpd(i, e.target.value)}
             placeholder={`${addLabel} ${i + 1}`}
             style={{ flex: 1 }}
+            disabled={readOnly}
           />
-          {items.length > 1 && (
+          {!readOnly && items.length > 1 && (
             <button className="btn btn-ghost btn-sm" onClick={() => onRm(i)}>✕</button>
           )}
         </div>
@@ -34,6 +35,8 @@ let uidCounter = 100
 
 export default function ConfigPage({ battle, onSave, onCancel }) {
   const isEditing = !!battle
+  const isReadOnly = Boolean(battle && (battle.bracket_locked || ['paused', 'completed'].includes(battle.status)))
+  const publicUrl = battle ? `${window.location.origin}/live/${battle.id}` : ''
 
   const [name,   setName]   = useState(battle?.name  || 'Chill in the City')
   const [date,   setDate]   = useState(battle?.date  || '')
@@ -94,7 +97,17 @@ export default function ConfigPage({ battle, onSave, onCancel }) {
     }
   }
 
+  const copyPublicUrl = async () => {
+    try {
+      await navigator.clipboard.writeText(publicUrl)
+      alert('URL publique copiée')
+    } catch {
+      window.prompt('Copiez cette URL publique', publicUrl)
+    }
+  }
+
   const submit = async () => {
+    if (isReadOnly) return
     if (!name.trim())  { alert("Donnez un nom à l'événement"); return }
     if (!venue.trim()) { alert('Renseignez le lieu'); return }
     const cleanJudges = judges.filter(j => j.name.trim())
@@ -132,22 +145,22 @@ export default function ConfigPage({ battle, onSave, onCancel }) {
     <div className="page-sm">
       <button className="btn btn-ghost btn-sm" style={{ marginBottom: 24 }} onClick={onCancel}>← Retour</button>
       <div style={{ marginBottom: 28 }}>
-        <div className="title-md" style={{ marginBottom: 4 }}>{isEditing ? 'Modifier le battle' : 'Nouveau battle'}</div>
-        <div className="muted">Renseignez les informations avant de commencer</div>
+        <div className="title-md" style={{ marginBottom: 4 }}>{isEditing ? (isReadOnly ? 'Configuration du battle' : 'Modifier le battle') : 'Nouveau battle'}</div>
+        <div className="muted">{isReadOnly ? 'Battle commencé : configuration en lecture seule' : 'Renseignez les informations avant de commencer'}</div>
       </div>
       <div className="card">
         <div style={{ marginBottom: 20 }}>
           <div className="label">Nom de l'événement</div>
-          <input className="input" value={name} onChange={e => setName(e.target.value)} placeholder="Chill in the City" />
+          <input className="input" value={name} onChange={e => setName(e.target.value)} placeholder="Chill in the City" disabled={isReadOnly} />
         </div>
         <div className="grid2" style={{ marginBottom: 20 }}>
           <div>
             <div className="label">Date</div>
-            <input className="input" type="date" value={date} onChange={e => setDate(e.target.value)} />
+            <input className="input" type="date" value={date} onChange={e => setDate(e.target.value)} disabled={isReadOnly} />
           </div>
           <div>
             <div className="label">Lieu</div>
-            <input className="input" value={venue} onChange={e => setVenue(e.target.value)} placeholder="Salle, ville…" />
+            <input className="input" value={venue} onChange={e => setVenue(e.target.value)} placeholder="Salle, ville…" disabled={isReadOnly} />
           </div>
         </div>
         <hr className="divider" />
@@ -157,7 +170,7 @@ export default function ConfigPage({ battle, onSave, onCancel }) {
             className="input"
             value={topSize}
             onChange={e => setTopSize(Number(e.target.value))}
-            disabled={Boolean(battle?.top16_validated)}
+            disabled={Boolean(battle?.top16_validated || isReadOnly)}
           >
             <option value={16}>TOP 16</option>
             <option value={32}>TOP 32</option>
@@ -170,16 +183,30 @@ export default function ConfigPage({ battle, onSave, onCancel }) {
         </div>
         <hr className="divider" />
         <Section label="Juges" items={judges} addLabel="Juge"
-          onAdd={addItem(setJudges)} onRm={rmItem(setJudges)} onUpd={updItem(setJudges)} />
+          onAdd={addItem(setJudges)} onRm={rmItem(setJudges)} onUpd={updItem(setJudges)} readOnly={isReadOnly} />
         <hr className="divider" />
         <Section label="DJs" items={djs} addLabel="DJ"
-          onAdd={addItem(setDjs)} onRm={rmItem(setDjs)} onUpd={updItem(setDjs)} />
+          onAdd={addItem(setDjs)} onRm={rmItem(setDjs)} onUpd={updItem(setDjs)} readOnly={isReadOnly} />
         <hr className="divider" />
         <Section label="Speakers" items={speakers} addLabel="Speaker"
-          onAdd={addItem(setSpeakers)} onRm={rmItem(setSpeakers)} onUpd={updItem(setSpeakers)} />
-        <button className="btn btn-white btn-lg btn-full" style={{ marginTop: 8 }} onClick={submit} disabled={saving}>
-          {saving ? 'Enregistrement…' : isEditing ? '💾 Enregistrer' : '🚀 Lancer le battle'}
-        </button>
+          onAdd={addItem(setSpeakers)} onRm={rmItem(setSpeakers)} onUpd={updItem(setSpeakers)} readOnly={isReadOnly} />
+        {isEditing && (
+          <div className="card" style={{ marginTop: 18, background: '#111', border: '1px solid #333' }}>
+            <div className="label">URL publique pour OBS</div>
+            <div className="flex" style={{ gap: 8 }}>
+              <input className="input" value={publicUrl} readOnly style={{ flex: 1 }} />
+              <button className="btn btn-white" onClick={copyPublicUrl}>Copier</button>
+            </div>
+            <div className="caption" style={{ marginTop: 8 }}>
+              Cette URL reste la même pendant tout l’événement. Les boutons Afficher changent son contenu.
+            </div>
+          </div>
+        )}
+        {!isReadOnly && (
+          <button className="btn btn-white btn-lg btn-full" style={{ marginTop: 8 }} onClick={submit} disabled={saving}>
+            {saving ? 'Enregistrement…' : isEditing ? '💾 Enregistrer' : '🚀 Lancer le battle'}
+          </button>
+        )}
       </div>
     </div>
   )
