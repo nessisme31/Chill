@@ -6,6 +6,7 @@ export default function HomePage({ onNewBattle, onOpenBattle }) {
   const [loading,  setLoading]  = useState(true)
   const [deleting, setDeleting] = useState(null)
   const [confirmDelete, setConfirmDelete] = useState(null)
+  const [showQrLarge, setShowQrLarge] = useState(false)
 
   useEffect(() => { loadBattles() }, [])
 
@@ -32,11 +33,38 @@ export default function HomePage({ onNewBattle, onOpenBattle }) {
 
   const activeBattles    = battles.filter(b => b.status !== 'completed')
   const completedBattles = battles.filter(b => b.status === 'completed')
-  const loginUrl = typeof window === 'undefined' ? '/' : new URL('/', window.location.origin).toString()
-  const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=${encodeURIComponent(loginUrl)}`
+  const configuredPublicUrl = String(import.meta.env.VITE_PUBLIC_APP_URL || '').trim().replace(/\/+$/, '')
+  const loginBaseUrl = configuredPublicUrl && !/ton-url-publique-vercel\.app|example\.com/i.test(configuredPublicUrl)
+    ? configuredPublicUrl
+    : (typeof window === 'undefined' ? '' : window.location.origin)
+  const loginUrl = `${loginBaseUrl}/`
+  // Honor/Android scanners are more reliable with a standard positive QR:
+  // dark modules on a light background, with a proper quiet zone.
+  const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=8&qzone=4&ecc=M&color=000000&bgcolor=FFFFFF&charset-source=UTF-8&data=${encodeURIComponent(loginUrl)}`
 
   return (
     <div className="page">
+
+      {showQrLarge && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="QR code connexion tablette agrandi"
+          onClick={() => setShowQrLarge(false)}
+          style={{ position: 'fixed', inset: 0, zIndex: 300, background: 'rgba(0,0,0,.88)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, cursor: 'zoom-out' }}
+        >
+          <div onClick={e => e.stopPropagation()} style={{ position: 'relative', background: '#111', border: '1px solid var(--border2)', borderRadius: 12, padding: 18, textAlign: 'center', cursor: 'default' }}>
+            <button
+              className="btn btn-ghost btn-sm"
+              onClick={() => setShowQrLarge(false)}
+              style={{ position: 'absolute', top: 8, right: 8, zIndex: 1 }}
+              aria-label="Fermer le QR code agrandi"
+            >✕</button>
+            <img src={qrCodeUrl} alt="QR code connexion tablette agrandi" style={{ display: 'block', width: 'min(78vw, 520px)', height: 'min(78vw, 520px)', maxWidth: 'calc(100vw - 80px)', maxHeight: 'calc(100vh - 130px)', background: '#fff', padding: 12, borderRadius: 6 }} />
+            <div className="muted" style={{ marginTop: 12, fontSize: 12 }}>Scannez ce QR code avec la tablette</div>
+          </div>
+        </div>
+      )}
 
       {/* Modale confirmation suppression */}
       {confirmDelete && (
@@ -80,7 +108,9 @@ export default function HomePage({ onNewBattle, onOpenBattle }) {
               alt="QR code pour ouvrir la page de connexion sur une tablette"
               width="82"
               height="82"
-              style={{ display: 'block', background: '#fff', padding: 4, borderRadius: 4 }}
+              onClick={() => setShowQrLarge(true)}
+              title="Cliquer pour agrandir le QR code"
+              style={{ display: 'block', background: '#fff', padding: 4, borderRadius: 4, cursor: 'zoom-in' }}
             />
             <div style={{ maxWidth: 150 }}>
               <div style={{ fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '.5px', marginBottom: 4 }}>Connexion tablette</div>
