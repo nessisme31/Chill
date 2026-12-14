@@ -115,6 +115,7 @@ const PUBLIC_BRACKET_STYLE = `
   .public-bracket-final .public-bracket-team{flex:0 0 184px}
   .public-bracket-team.align-left{justify-content:flex-start;text-align:left}
   .public-bracket-team.align-right{justify-content:flex-end;text-align:right}
+  .public-bracket-label{display:block;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .public-bracket-team.winner{opacity:1}
   .public-bracket-team.loser{opacity:.3}
   .public-bracket-final{position:absolute;left:596px;width:413px;height:40px;display:flex;gap:45px}
@@ -127,10 +128,10 @@ function TeamCard({ team, winner, loser, side = 'left', fontSize }) {
   const label = team ? teamName(team) : '?'
   // Keep a small safety margin inside the 184px card. Short names keep the
   // global size, while only names that need it are reduced individually.
-  const fittedFontSize = fitTextSize(label, Number(fontSize) || 25, 10, 148)
+  const fittedFontSize = fitTextSize(label, Number(fontSize) || 25, 10, 136)
   return (
-    <div className={`public-bracket-team ${side === 'right' ? 'align-right' : 'align-left'} ${winner ? 'winner' : ''} ${loser ? 'loser' : ''}`} style={{ fontSize: `${fittedFontSize}px` }}>
-      {label}
+    <div className={`public-bracket-team ${side === 'right' ? 'align-right' : 'align-left'} ${winner ? 'winner' : ''} ${loser ? 'loser' : ''}`}>
+      <span className="public-bracket-label" style={{ fontSize: `${fittedFontSize}px` }}>{label}</span>
     </div>
   )
 }
