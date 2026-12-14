@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
 import { supabase } from '../lib/supabase'
-import { crewDisplay } from '../lib/countries'
+import { COUNTRIES, crewDisplay, flagEmoji } from '../lib/countries'
 
 export default function Top16Tab({ battle, judges, crews }) {
   const topSize = Number(battle.top_size) === 32 ? 32 : 16
@@ -10,7 +10,7 @@ export default function Top16Tab({ battle, judges, crews }) {
   const [scoringCypher,    setScoringCypher]    = useState('A')      // cypher sélectionné en notation
   const [judgeAssignments, setJudgeAssignments] = useState({})       // { judgeId: 'A' | 'B' }
   const [guests,           setGuests]           = useState([])
-  const [guestForm,        setGuestForm]        = useState({ name: '', member1: '', member2: '' })
+  const [guestForm,        setGuestForm]        = useState({ name: '', member1: '', member2: '', country_code: 'FR' })
   const [validated,        setValidated]        = useState(false)
   const [saving,           setSaving]           = useState(false)
   const [sending,          setSending]          = useState(false)
@@ -105,7 +105,7 @@ export default function Top16Tab({ battle, judges, crews }) {
     const guestEntries = guests.map(g => ({
       id: 'g_' + g.id, name: g.name,
       member1: g.member1 || '', member2: g.member2 || '',
-      isGuest: true, cypher: null, sticker: null, country_code: null, total: null,
+      isGuest: true, cypher: null, sticker: null, country_code: g.country_code || 'FR', total: null,
     }))
     return [
       ...guestEntries,
@@ -170,10 +170,11 @@ export default function Top16Tab({ battle, judges, crews }) {
     const { data } = await supabase.from('top16_guests').insert({
       battle_id: battle.id, name: guestForm.name.trim(),
       member1: guestForm.member1.trim(), member2: guestForm.member2.trim(),
+      country_code: guestForm.country_code || 'FR',
       position: guests.length,
     }).select().single()
     if (data) setGuests(prev => [...prev, data])
-    setGuestForm({ name: '', member1: '', member2: '' })
+    setGuestForm({ name: '', member1: '', member2: '', country_code: 'FR' })
   }
 
   const removeGuest = async (id) => {
@@ -605,6 +606,15 @@ export default function Top16Tab({ battle, judges, crews }) {
                 onKeyDown={e => e.key === 'Enter' && addGuest()}
                 placeholder="Nom du crew / guest"
               />
+              <select
+                className="input"
+                value={guestForm.country_code}
+                onChange={e => setGuestForm(p => ({ ...p, country_code: e.target.value }))}
+              >
+                {COUNTRIES.map(country => (
+                  <option key={country.code} value={country.code}>{flagEmoji(country.code)} {country.name}</option>
+                ))}
+              </select>
               <div style={{ display: 'flex', gap: 8 }}>
                 <input className="input" style={{ flex: 1 }}
                   value={guestForm.member1}
@@ -636,6 +646,7 @@ export default function Top16Tab({ battle, judges, crews }) {
               }}>
                 <div style={{ fontWeight: 900, fontSize: 18, color: 'var(--gold)', width: 36, textAlign: 'center' }}>#{i + 1}</div>
                 <span style={{ fontSize: 16, marginRight: 8 }}>⭐</span>
+                <span style={{ fontSize: 18, marginRight: 8 }}>{flagEmoji(g.country_code || 'FR')}</span>
                 <div style={{ flex: 1 }}>
                   <div style={{ fontWeight: 700, fontSize: 14, color: 'var(--gold)', textTransform: 'uppercase' }}>
                     {g.name} <span style={{ fontSize: 11, fontWeight: 400, opacity: .8 }}>GUEST</span>
