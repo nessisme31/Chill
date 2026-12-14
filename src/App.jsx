@@ -3,6 +3,7 @@ import LoginPage   from './pages/LoginPage'
 import HomePage    from './pages/HomePage'
 import ConfigPage  from './pages/ConfigPage'
 import BattlePage  from './pages/BattlePage'
+import PublicLivePage from './pages/PublicLivePage'
 
 const CREDENTIALS = { email: 'nessisme@gmail.com', password: '1234ness' }
 
@@ -21,6 +22,11 @@ export default function App() {
   const goHome    = ()  => setPage('home')
   const goConfig  = (b) => { setEditingBattle(b ?? null); setPage('config') }
   const goBattle  = (b) => { setCurrentBattle(b);         setPage('battle') }
+
+  const liveMatch = window.location.pathname.match(/^\/live\/([^/]+)\/?$/)
+  if (liveMatch) {
+    return <PublicLivePage battleId={decodeURIComponent(liveMatch[1])} />
+  }
 
   if (!isLoggedIn) {
     return <LoginPage credentials={CREDENTIALS} onLogin={handleLogin} />
