@@ -294,26 +294,31 @@ export default function Top16Tab({ battle, judges, crews }) {
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#039;')
 
+    const flagEmoji = (code) => {
+      const normalized = String(code || '').trim().toUpperCase()
+      if (!/^[A-Z]{2}$/.test(normalized)) return '—'
+      return String.fromCodePoint(...[...normalized].map(letter => 127397 + letter.charCodeAt(0)))
+    }
+
     const renderRow = (team, index) => {
       const rank = index + 1
-      const isTop = rank <= topSize
+      const isQualified = rank <= topSize
+      const dancers = [team.member1, team.member2].filter(Boolean).join(' & ') || '—'
+      const country = flagEmoji(team.country_code || team.countryCode || team.country)
+      const result = team.isGuest ? 'Guest' : `${safe(team.total ?? 0)} pts`
       return `
-        <div class="rank-row ${isTop ? 'top-row' : ''}">
-          <div class="rank">${rank}</div>
-          <div class="crew">
-            <div class="crew-name">${safe(team.name || '—')}</div>
-            ${team.isGuest ? '<div class="meta">GUEST</div>' : ''}
-          </div>
-          <div class="points">${team.total == null ? '—' : `${safe(team.total)} pts`}</div>
-        </div>
+        <tr class="${isQualified ? 'qualified' : ''}">
+          <td class="rank">${rank}</td>
+          <td class="crew-name">${safe(team.name || '—')}</td>
+          <td class="country">${country}</td>
+          <td class="dancers">${safe(dancers)}</td>
+          <td class="result">${result}</td>
+        </tr>
       `
     }
 
-    const splitAt = Math.ceil(allRanking.length / 2)
-    const leftRows = allRanking.slice(0, splitAt).map(renderRow).join('')
-    const rightRows = allRanking.slice(splitAt).map((team, index) => renderRow(team, splitAt + index)).join('')
-
-    const w = window.open('', '_blank', 'width=900,height=1000')
+    const rows = allRanking.map(renderRow).join('')
+    const w = window.open('', '_blank', 'width=900,height=1200')
     if (!w) {
       alert('Autorisez les popups pour imprimer le classement')
       return
@@ -324,21 +329,25 @@ export default function Top16Tab({ battle, judges, crews }) {
       <title>${safe(battle.name)} — Classement complet</title>
       <style>
         *{box-sizing:border-box}
-        @page{size:A4 portrait;margin:12mm}
+        @page{size:A4 portrait;margin:10mm}
         body{font-family:Arial,Helvetica,sans-serif;color:#111;margin:0;background:#fff}
-        .header{border-bottom:3px solid #111;padding-bottom:8px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:flex-end;gap:16px}
+        .header{border-bottom:3px solid #111;padding-bottom:8px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:flex-end;gap:16px}
         h1{font-size:20px;margin:0;text-transform:uppercase;letter-spacing:.3px}
         .subtitle{font-size:12px;color:#555;margin-top:4px;text-transform:uppercase;letter-spacing:1px}
         .date{font-size:10px;color:#555;white-space:nowrap}
-        .top-grid{display:grid;grid-template-columns:1fr 1fr;column-gap:12mm;align-items:start}
-        .rank-row{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;min-height:12mm;border-bottom:1px solid #d5d5d5;gap:7px;break-inside:avoid}
-        .top-row{font-weight:900;background:#f4f4f4;border-bottom:1px solid #888}
-        .top-row .rank,.top-row .crew-name,.top-row .points{font-weight:900}
-        .rank{font-size:16px;font-weight:700;text-align:center}
-        .crew-name{font-size:12px;font-weight:700;text-transform:uppercase;overflow-wrap:anywhere}
-        .meta{font-size:8px;color:#a06a00;font-weight:700;text-transform:uppercase;margin-top:2px}
-        .points{font-size:10px;color:#555;white-space:nowrap}
-        .footer{margin-top:14px;padding-top:6px;border-top:1px solid #bbb;font-size:9px;color:#666;text-align:center}
+        table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:10px}
+        thead{display:table-header-group}
+        th{padding:6px 8px;background:#111;color:#fff;text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.5px}
+        td{padding:5px 8px;border-bottom:1px solid #d5d5d5;vertical-align:middle;break-inside:avoid}
+        tr{break-inside:avoid;page-break-inside:avoid}
+        .rank{width:9%;font-weight:700;text-align:center}
+        .crew-name{width:25%;font-weight:700;text-transform:uppercase}
+        .country{width:9%;font-size:18px;text-align:center}
+        .dancers{width:40%;text-transform:none;overflow-wrap:anywhere}
+        .result{width:15%;text-align:right;white-space:nowrap;color:#555}
+        tr.qualified{font-weight:900;background:#f3f3f3}
+        tr.qualified .rank,tr.qualified .crew-name,tr.qualified .dancers,tr.qualified .result{font-weight:900;color:#111}
+        .footer{margin-top:10px;padding-top:6px;border-top:1px solid #bbb;font-size:9px;color:#666;text-align:center}
         @media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
       </style>
     </head><body>
@@ -346,8 +355,11 @@ export default function Top16Tab({ battle, judges, crews }) {
         <div><h1>${safe(battle.name)}</h1><div class="subtitle">Classement complet — TOP ${topSize} en gras</div></div>
         <div class="date">${new Date().toLocaleDateString('fr-FR')}</div>
       </div>
-      <div class="top-grid"><div>${leftRows}</div><div>${rightRows}</div></div>
-      <div class="footer">${safe(battle.venue || '')}</div>
+      <table>
+        <thead><tr><th>Classement</th><th>Crew</th><th>Pays</th><th>Danseur·euses</th><th>Points / statut</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <div class="footer">Les lignes en gras correspondent aux équipes qualifiées dans le TOP ${topSize}.</div>
     </body></html>`)
     w.document.close()
     setTimeout(() => w.print(), 250)
