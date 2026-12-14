@@ -207,10 +207,12 @@ function PublicCircles({ crews, payload }) {
   return (
     <div className="live-viewport">
       <div className="live-circles-stage" style={{ transform: `scale(${scale})` }}>
-      <div className="circles-logo"><img src="/CITC-Stamp-White.png" alt="Chill in the City" /></div>
-      <CircleSide side="A" crews={crews} index={Number(payload?.idxA) || 0} />
-      <div className="circles-divider" />
-      <CircleSide side="B" crews={crews} index={Number(payload?.idxB) || 0} />
+        <div className="live-circles-page">
+          <div className="circles-logo"><img src="/CITC-Stamp-White.png" alt="Chill in the City" /></div>
+          <CircleSide side="A" crews={crews} index={Number(payload?.idxA) || 0} />
+          <div className="circles-divider" />
+          <CircleSide side="B" crews={crews} index={Number(payload?.idxB) || 0} />
+        </div>
       </div>
     </div>
   )
