@@ -66,6 +66,13 @@ export default function BracketTab({ battle, crews }) {
   useEffect(() => { loadData().catch(error => { console.error('Erreur chargement bracket', error); setValidated(false); setLoading(false) }) }, [battle.id, battle.top_size, crews])
 
   useEffect(() => {
+    if (!selecting) return undefined
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => { document.body.style.overflow = previousOverflow }
+  }, [selecting])
+
+  useEffect(() => {
     const onResize = () => setViewportWidth(window.innerWidth)
     window.addEventListener('resize', onResize)
     return () => window.removeEventListener('resize', onResize)
@@ -703,30 +710,45 @@ ${champion?`<div style="text-align:center;margin-top:10px;padding:6px;background
       {/* ── Modale sélection équipe ── */}
       {selecting && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.88)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 200, padding: 16 }}>
-          <div className="card" style={{ width: '100%', maxWidth: 440 }}>
-            <div className="flex-between" style={{ marginBottom: 14 }}>
+          <div className="card" style={{
+            width: 'min(100%, 440px)',
+            maxHeight: 'min(82vh, 720px)',
+            display: 'flex',
+            flexDirection: 'column',
+            padding: '12px 14px',
+            overflow: 'hidden',
+          }}>
+            <div className="flex-between" style={{ marginBottom: 10, flexShrink: 0 }}>
               <div className="title-sm">Choisir une équipe</div>
               <button className="btn btn-ghost btn-sm" onClick={() => setSelecting(null)}>✕</button>
             </div>
-            {top16.map(t => {
-              const alreadyPlaced = isTeamPlacedElsewhere(t.id)
-              return (
-                <div key={t.id} style={{
-                  display: 'flex', alignItems: 'center', padding: '8px 0',
-                  borderBottom: '1px solid var(--border)', gap: 8,
-                  cursor: alreadyPlaced ? 'not-allowed' : 'pointer',
-                  opacity: alreadyPlaced ? 0.35 : 1,
-                }}
-                  onClick={() => !alreadyPlaced && placeTeam(t)}>
-                  {t.sticker && <span className={t.cypher === 'A' ? 'sticker-a' : 'sticker-b'}>{t.sticker}</span>}
-                  {t.isGuest && <span style={{ color: 'var(--gold)', fontSize: 15 }}>⭐</span>}
-                  <span style={{ flex: 1, fontWeight: 600, textTransform: 'uppercase', color: t.isGuest ? 'var(--gold)' : 'var(--text)' }}>{t.name}</span>
-                  {alreadyPlaced
-                    ? <span style={{ fontSize: 10, color: 'var(--green)' }}>✓ Déjà placé</span>
-                    : t.total != null && <span style={{ fontSize: 11, color: 'var(--text3)' }}>{t.total} pts</span>}
-                </div>
-              )
-            })}
+            <div style={{
+              minHeight: 0,
+              flex: '1 1 auto',
+              overflowY: 'auto',
+              overscrollBehavior: 'contain',
+              paddingRight: 6,
+            }}>
+              {top16.map(t => {
+                const alreadyPlaced = isTeamPlacedElsewhere(t.id)
+                return (
+                  <div key={t.id} style={{
+                    display: 'flex', alignItems: 'center', padding: '7px 0',
+                    borderBottom: '1px solid var(--border)', gap: 8,
+                    cursor: alreadyPlaced ? 'not-allowed' : 'pointer',
+                    opacity: alreadyPlaced ? 0.35 : 1,
+                  }}
+                    onClick={() => !alreadyPlaced && placeTeam(t)}>
+                    {t.sticker && <span className={t.cypher === 'A' ? 'sticker-a' : 'sticker-b'}>{t.sticker}</span>}
+                    {t.isGuest && <span style={{ color: 'var(--gold)', fontSize: 15 }}>⭐</span>}
+                    <span style={{ flex: 1, minWidth: 0, fontWeight: 600, textTransform: 'uppercase', color: t.isGuest ? 'var(--gold)' : 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.name}</span>
+                    {alreadyPlaced
+                      ? <span style={{ fontSize: 10, color: 'var(--green)', flexShrink: 0 }}>✓ Déjà placé</span>
+                      : t.total != null && <span style={{ fontSize: 11, color: 'var(--text3)', flexShrink: 0 }}>{t.total} pts</span>}
+                  </div>
+                )
+              })}
+            </div>
           </div>
         </div>
       )}
