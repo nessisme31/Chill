@@ -3,6 +3,10 @@
     {
       "source": "/live/:path*",
       "destination": "/index.html"
+    },
+    {
+      "source": "/speaker/:path*",
+      "destination": "/index.html"
     }
   ]
 }
