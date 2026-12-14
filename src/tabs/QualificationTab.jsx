@@ -43,6 +43,9 @@ export default function QualificationTab({ battle, judges, djs, speakers, crews,
 
   const pairsA = useMemo(() => makePairs(sortByCypher(crews, 'A')), [crews])
   const pairsB = useMemo(() => makePairs(sortByCypher(crews, 'B')), [crews])
+  const speakerAUrl = `${publicAppBaseUrl()}/speaker/A/${battle.id}`
+  const speakerBUrl = `${publicAppBaseUrl()}/speaker/B/${battle.id}`
+  const speakerQrUrl = (url) => `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=8&data=${encodeURIComponent(url)}`
 
   useEffect(() => { loadAssignments() }, [battle.id])
 
@@ -446,6 +449,28 @@ export default function QualificationTab({ battle, judges, djs, speakers, crews,
             )
           })}
         </div>
+      </div>
+
+      <div className="grid2" style={{ marginTop: 20, marginBottom: 24 }}>
+        {[{ side: 'A', url: speakerAUrl }, { side: 'B', url: speakerBUrl }].map(({ side, url }) => {
+          const isB = side === 'B'
+          return (
+            <div key={side} className="card" style={{ border: `1px solid ${isB ? '#3d0000' : 'var(--border2)'}`, display: 'flex', alignItems: 'center', gap: 16, padding: 14 }}>
+              <img
+                src={speakerQrUrl(url)}
+                alt={`QR code speaker Cercle ${side}`}
+                width="112"
+                height="112"
+                style={{ display: 'block', background: '#fff', padding: 5, borderRadius: 5, flex: '0 0 auto' }}
+              />
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: 2, textTransform: 'uppercase', color: isB ? 'var(--red)' : 'var(--text2)', marginBottom: 6 }}>Speaker Cercle {side}</div>
+                <div style={{ fontWeight: 800, marginBottom: 4 }}>Scanner pour afficher le Cercle {side}</div>
+                <div className="muted" style={{ fontSize: 11, lineHeight: 1.35, overflowWrap: 'anywhere' }}>{url}</div>
+              </div>
+            </div>
+          )
+        })}
       </div>
     </div>
   )
