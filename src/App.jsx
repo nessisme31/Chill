@@ -4,6 +4,7 @@ import HomePage    from './pages/HomePage'
 import ConfigPage  from './pages/ConfigPage'
 import BattlePage  from './pages/BattlePage'
 import PublicLivePage from './pages/PublicLivePage'
+import SpeakerPage from './pages/SpeakerPage'
 
 const CREDENTIALS = { email: 'nessisme@gmail.com', password: '1234ness' }
 
@@ -26,6 +27,11 @@ export default function App() {
   const liveMatch = window.location.pathname.match(/^\/live\/([^/]+)\/?$/)
   if (liveMatch) {
     return <PublicLivePage battleId={decodeURIComponent(liveMatch[1])} />
+  }
+
+  const speakerMatch = window.location.pathname.match(/^\/speaker\/([AB])\/([^/]+)\/?$/i)
+  if (speakerMatch) {
+    return <SpeakerPage side={speakerMatch[1].toUpperCase()} battleId={decodeURIComponent(speakerMatch[2])} />
   }
 
   if (!isLoggedIn) {
