@@ -106,6 +106,22 @@ function useStageScale(width, height) {
   return scale
 }
 
+const PUBLIC_BRACKET_STYLE = `
+  .live-viewport{width:100vw;height:100vh;overflow:hidden;background:#000;display:flex;align-items:center;justify-content:center}
+  .live-bracket-stage{width:1600px;height:900px;padding:0;overflow:hidden;background:#000;background-size:cover;background-position:center;flex:0 0 auto;transform-origin:center center}
+  .public-bracket-canvas{position:relative;width:1600px;height:900px;overflow:hidden;background:#000}
+  .public-bracket-match{position:absolute;width:180px;height:84px;display:flex;flex-direction:column;gap:4px}
+  .public-bracket-team{width:180px;height:40px;flex:0 0 40px;display:flex;align-items:center;padding:0 14px;border-radius:8px;background:#fff;color:#090909;font-size:25px;font-weight:900;line-height:1;letter-spacing:.01em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:ltr}
+  .public-bracket-team.align-left{justify-content:flex-start;text-align:left}
+  .public-bracket-team.align-right{justify-content:flex-end;text-align:right}
+  .public-bracket-team.winner{opacity:1}
+  .public-bracket-team.loser{opacity:.3}
+  .public-bracket-final{position:absolute;left:590px;width:420px;height:40px;display:flex;gap:60px}
+  .public-bracket-champion{position:absolute;top:500px;left:50%;width:360px;transform:translateX(-50%);padding:10px 14px;border:2px solid #f1c84b;border-radius:8px;background:#c79617;color:#1a1200;box-shadow:0 0 22px rgba(212,160,23,.45);text-align:center;text-transform:uppercase}
+  .public-bracket-champion div{margin-bottom:5px;font-size:13px;font-weight:900;letter-spacing:.08em}
+  .public-bracket-champion strong{display:block;font-size:22px;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+`
+
 function TeamCard({ team, winner, loser, side = 'left', fontSize }) {
   return (
     <div className={`public-bracket-team ${side === 'right' ? 'align-right' : 'align-left'} ${winner ? 'winner' : ''} ${loser ? 'loser' : ''}`} style={{ fontSize }}>
@@ -152,6 +168,7 @@ function PublicBracket({ battle, slots }) {
 
   return (
     <div className="live-viewport">
+      <style>{PUBLIC_BRACKET_STYLE}</style>
       <div className="live-bracket-stage" style={{ transform: `scale(${scale})`, backgroundImage: battle.display_payload?.background ? `url(\"${battle.display_payload.background}\")` : undefined }}>
         <div className={`public-bracket-canvas top-${size}`}>
           {Array.from({ length: sideRounds }, (_, roundIndex) => {
