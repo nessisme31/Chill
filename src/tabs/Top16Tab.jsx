@@ -280,6 +280,69 @@ export default function Top16Tab({ battle, judges, crews }) {
     setPublishing(false)
   }
 
+  const printTopRanking = () => {
+    if (!canSendToBracket || finalTeams.length < topSize) return
+
+    const safe = (value) => String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;')
+
+    const renderRow = (team, rank) => `
+      <div class="rank-row">
+        <div class="rank">${rank}</div>
+        <div class="crew">
+          <div class="crew-name">${safe(team.name || '—')}</div>
+          ${team.isGuest ? '<div class="meta">GUEST</div>' : ''}
+        </div>
+        <div class="points">${team.total == null ? '—' : `${safe(team.total)} pts`}</div>
+      </div>
+    `
+
+    const splitAt = Math.ceil(finalTeams.length / 2)
+    const leftRows = finalTeams.slice(0, splitAt).map((team, index) => renderRow(team, index + 1)).join('')
+    const rightRows = finalTeams.slice(splitAt).map((team, index) => renderRow(team, splitAt + index + 1)).join('')
+
+    const w = window.open('', '_blank', 'width=900,height=1000')
+    if (!w) {
+      alert('Autorisez les popups pour imprimer le classement')
+      return
+    }
+
+    w.document.write(`<!DOCTYPE html><html lang="fr"><head>
+      <meta charset="UTF-8" />
+      <title>${safe(battle.name)} — TOP ${topSize}</title>
+      <style>
+        *{box-sizing:border-box}
+        @page{size:A4 portrait;margin:12mm}
+        body{font-family:Arial,Helvetica,sans-serif;color:#111;margin:0;background:#fff}
+        .header{border-bottom:3px solid #111;padding-bottom:8px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:flex-end;gap:16px}
+        h1{font-size:20px;margin:0;text-transform:uppercase;letter-spacing:.3px}
+        .subtitle{font-size:12px;color:#555;margin-top:4px;text-transform:uppercase;letter-spacing:1px}
+        .date{font-size:10px;color:#555;white-space:nowrap}
+        .top-grid{display:grid;grid-template-columns:1fr 1fr;column-gap:12mm;align-items:start}
+        .rank-row{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;min-height:12mm;border-bottom:1px solid #d5d5d5;gap:7px}
+        .rank{font-size:16px;font-weight:900;text-align:center}
+        .crew-name{font-size:12px;font-weight:800;text-transform:uppercase;overflow-wrap:anywhere}
+        .meta{font-size:8px;color:#a06a00;font-weight:700;text-transform:uppercase;margin-top:2px}
+        .points{font-size:10px;color:#555;white-space:nowrap}
+        .footer{margin-top:14px;padding-top:6px;border-top:1px solid #bbb;font-size:9px;color:#666;text-align:center}
+        @media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+      </style>
+    </head><body>
+      <div class="header">
+        <div><h1>${safe(battle.name)}</h1><div class="subtitle">TOP ${topSize} — Classement qualifié</div></div>
+        <div class="date">${new Date().toLocaleDateString('fr-FR')}</div>
+      </div>
+      <div class="top-grid"><div>${leftRows}</div><div>${rightRows}</div></div>
+      <div class="footer">${safe(battle.venue || '')}</div>
+    </body></html>`)
+    w.document.close()
+    setTimeout(() => w.print(), 250)
+  }
+
   // ── Envoi au bracket avec seeding + gestion d'erreur
   const sendToBracket = async () => {
     if (!canSendToBracket) return
@@ -359,6 +422,14 @@ export default function Top16Tab({ battle, judges, crews }) {
                 }}
               >
                 {publishing ? '…' : publishedAt ? '✓ Mettre à jour la publication' : '🌐 Publier le classement'}
+              </button>
+              <button
+                className="btn btn-ghost"
+                disabled={!canSendToBracket}
+                onClick={printTopRanking}
+                style={{ opacity: canSendToBracket ? 1 : 0.45 }}
+              >
+                🖨 Imprimer le TOP {topSize}
               </button>
               {publishedAt && (
                 <button
