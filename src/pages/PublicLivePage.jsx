@@ -124,9 +124,13 @@ const PUBLIC_BRACKET_STYLE = `
 `
 
 function TeamCard({ team, winner, loser, side = 'left', fontSize }) {
+  const label = team ? teamName(team) : '?'
+  // Keep a small safety margin inside the 184px card. Short names keep the
+  // global size, while only names that need it are reduced individually.
+  const fittedFontSize = fitTextSize(label, Number(fontSize) || 25, 10, 148)
   return (
-    <div className={`public-bracket-team ${side === 'right' ? 'align-right' : 'align-left'} ${winner ? 'winner' : ''} ${loser ? 'loser' : ''}`} style={{ fontSize }}>
-      {team ? teamName(team) : '?'}
+    <div className={`public-bracket-team ${side === 'right' ? 'align-right' : 'align-left'} ${winner ? 'winner' : ''} ${loser ? 'loser' : ''}`} style={{ fontSize: `${fittedFontSize}px` }}>
+      {label}
     </div>
   )
 }
