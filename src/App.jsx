@@ -47,6 +47,8 @@ export default function App() {
       <BattlePage
         battle={currentBattle}
         onPause={goHome}
+        onConfig={() => goConfig(currentBattle)}
+        onClose={goHome}
         onUpdate={(b) => setCurrentBattle(b)}
       />
     )
