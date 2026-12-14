@@ -2,11 +2,11 @@
 html, body, #root { width: 100%; min-height: 100%; margin: 0; }
 body { background: #000; color: #fff; font-family: Arial, Helvetica, sans-serif; }
 .live-empty { width: 100vw; height: 100vh; background: #000; color: #777; display: flex; align-items: center; justify-content: center; font-weight: 700; }
-.live-bracket-page { width: 100vw; min-height: 100vh; background: #000; overflow: auto; padding: 4vh 2vw; }
-.live-bracket-grid { min-width: 1100px; min-height: 88vh; display: grid; gap: 1vw; align-items: center; }
-.live-round { min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 2vh; }
+.live-bracket-page { width: 100vw; min-height: 100vh; background: #000; overflow: auto; padding: 3vh 2vw; }
+.live-bracket-grid { min-width: 1100px; min-height: 92vh; display: grid; gap: 1vw; align-items: center; }
+.live-round { min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 1.2vh; }
 .live-round-label { color: #777; text-align: center; font-size: clamp(9px, .75vw, 15px); font-weight: 800; text-transform: uppercase; letter-spacing: .08em; }
-.live-round-matches { display: flex; flex-direction: column; justify-content: center; gap: clamp(12px, 2.4vh, 34px); }
+.live-round-matches { display: flex; flex: 1; min-height: 0; flex-direction: column; justify-content: space-around; gap: clamp(10px, 1.5vh, 24px); }
 .live-match { border: 1px solid #333; border-radius: 6px; overflow: hidden; background: #111; box-shadow: 0 3px 14px rgba(0,0,0,.3); }
 .live-team { min-height: clamp(34px, 5vh, 68px); padding: 7px 10px; display: flex; align-items: center; justify-content: center; text-align: center; line-height: 1.05; font-weight: 800; text-transform: uppercase; overflow-wrap: anywhere; word-break: break-word; }
 .live-team + .live-team { border-top: 1px solid #333; }
@@ -18,9 +18,11 @@ body { background: #000; color: #fff; font-family: Arial, Helvetica, sans-serif;
 .live-circles-page { width: 100vw; min-height: 100vh; background: #000; color: #fff; display: grid; grid-template-columns: minmax(0, 1fr) 2px minmax(0, 1fr); column-gap: 2vw; position: relative; padding: 2vh 2vw; }
 .circles-logo { position: absolute; z-index: 2; left: 50%; top: 1vh; transform: translateX(-50%); width: clamp(120px, 14vw, 230px); height: 12vh; display: flex; align-items: center; justify-content: center; background: #000; padding: 0 12px; }
 .circles-logo img { max-width: 100%; max-height: 100%; object-fit: contain; }
-.circles-divider { background: #fff; min-height: 96vh; }
+.circles-divider { grid-column: 2; width: 2px; align-self: stretch; margin-top: 13vh; background: #fff; min-height: 87%; }
 .circle-side { min-width: 0; padding-top: 1vh; display: flex; flex-direction: column; min-height: 96vh; }
-.circle-header { margin: 0 auto 3vh; width: calc(100% - 1vw); padding: 1.4vh 1vw; text-align: center; font-size: clamp(24px, 3.1vw, 58px); font-weight: 900; text-transform: uppercase; letter-spacing: .03em; }
+.circle-a { grid-column: 1; }
+.circle-b { grid-column: 3; }
+.circle-header { margin: 0 0 3vh; width: 100%; padding: 1.4vh 1vw; text-align: center; font-size: clamp(24px, 3.1vw, 58px); font-weight: 900; text-transform: uppercase; letter-spacing: .03em; }
 .circle-a .circle-header { background: #fff; color: #000; }
 .circle-b .circle-header { background: #e60000; color: #fff; }
 .circle-current { height: clamp(150px, 19vh, 230px); border: 3px solid #fff; padding: 1.2vh 1vw; flex-shrink: 0; overflow: hidden; }
@@ -31,14 +33,24 @@ body { background: #000; color: #fff; font-family: Arial, Helvetica, sans-serif;
 .circle-current-team { min-width: 0; background: #fff; color: #000; display: flex; align-items: center; justify-content: center; gap: .45vw; padding: 1vh .8vw; text-align: center; line-height: 1; overflow: hidden; }
 .circle-b .circle-current-team { background: #e60000; color: #fff; }
 .circle-current-team small { flex: 0 0 auto; font-size: clamp(10px, .8vw, 16px); font-weight: 900; opacity: .65; }
-.circle-current-team strong { min-width: 0; font-size: clamp(18px, 2.1vw, 40px); overflow-wrap: anywhere; word-break: break-word; }
+.circle-current-team strong { min-width: 0; font-size: clamp(18px, 2.1vw, 40px); text-transform: uppercase; overflow-wrap: anywhere; word-break: break-word; }
 .circle-follow-title { margin: 2.2vh 0 1vh; }
 .circle-follow-list { display: flex; flex-direction: column; gap: .8vh; overflow: hidden; }
 .circle-follow { display: grid; align-items: center; gap: .45vw; min-height: clamp(28px, 4vh, 48px); padding: .7vh .7vw; text-align: center; font-weight: 800; text-transform: uppercase; overflow: hidden; }
 .circle-a .circle-follow { background: #fff; color: #000; }
 .circle-b .circle-follow { background: #e60000; color: #fff; }
-.circle-follow-team { min-width: 0; overflow-wrap: anywhere; word-break: break-word; }
+.circle-follow-team { min-width: 0; display: flex; align-items: baseline; justify-content: center; gap: .35vw; text-transform: uppercase; overflow: hidden; }
+.circle-follow-team strong { min-width: 0; text-align: center; text-transform: uppercase; }
 .circle-follow-team small { font-size: .7em; margin-right: .35vw; opacity: .7; }
 .circle-follow b { font-size: clamp(10px, .9vw, 18px); }
 .circle-count { margin-top: auto; padding-top: 2vh; text-align: center; font-size: clamp(10px, .85vw, 17px); font-weight: 900; text-transform: uppercase; }
 @media (max-width: 1000px) { .live-circles-page { min-width: 1000px; } }
+
+/* Full-screen OBS stage: the previous public display never scrolls. */
+.live-viewport { width: 100vw; height: 100vh; overflow: hidden; background: #000; display: flex; align-items: center; justify-content: center; }
+.live-bracket-stage { width: 1600px; height: 900px; flex: 0 0 auto; transform-origin: center center; background-color: #000; background-size: cover; background-position: center; padding: 28px 34px; }
+.live-bracket-stage .live-bracket-grid { width: 100%; height: 100%; min-width: 0; min-height: 0; }
+.live-circles-stage { width: 1920px; height: 1080px; flex: 0 0 auto; transform-origin: center center; position: relative; background: #000; padding: 22px 38px; }
+.live-circles-stage .live-circles-page { width: 100%; height: 100%; min-height: 0; padding: 0; }
+.live-circles-stage .circle-side { min-height: 100%; }
+.live-circles-stage .circles-divider { min-height: 0; }
