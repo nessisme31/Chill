@@ -34,6 +34,7 @@ export default function QualificationTab({ battle, judges, djs, speakers, crews,
   const [showAssign,  setShowAssign]  = useState(false)
   const [idxA,        setIdxA]        = useState(0)
   const [idxB,        setIdxB]        = useState(0)
+  const [showQrLarge, setShowQrLarge] = useState(null)
   const channelRef = useRef(null)
 
   const cA = crews.filter(c => c.cypher === 'A').length
@@ -45,7 +46,8 @@ export default function QualificationTab({ battle, judges, djs, speakers, crews,
   const pairsB = useMemo(() => makePairs(sortByCypher(crews, 'B')), [crews])
   const speakerAUrl = `${publicAppBaseUrl()}/speaker/A/${battle.id}`
   const speakerBUrl = `${publicAppBaseUrl()}/speaker/B/${battle.id}`
-  const speakerQrUrl = (url) => `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=8&data=${encodeURIComponent(url)}`
+  // Keep the QR payload high-contrast for older and Honor/Android scanners.
+  const speakerQrUrl = (url) => `https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=8&qzone=4&ecc=M&color=000000&bgcolor=FFFFFF&charset-source=UTF-8&data=${encodeURIComponent(url)}`
 
   useEffect(() => { loadAssignments() }, [battle.id])
 
@@ -267,6 +269,27 @@ export default function QualificationTab({ battle, judges, djs, speakers, crews,
 
   return (
     <div>
+      {showQrLarge && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`QR code speaker Cercle ${showQrLarge.side} agrandi`}
+          onClick={() => setShowQrLarge(null)}
+          style={{ position: 'fixed', inset: 0, zIndex: 300, background: 'rgba(0,0,0,.88)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, cursor: 'zoom-out' }}
+        >
+          <div onClick={e => e.stopPropagation()} style={{ position: 'relative', background: '#111', border: `1px solid ${showQrLarge.side === 'B' ? '#3d0000' : 'var(--border2)'}`, borderRadius: 12, padding: 18, textAlign: 'center', cursor: 'default' }}>
+            <button
+              className="btn btn-ghost btn-sm"
+              onClick={() => setShowQrLarge(null)}
+              style={{ position: 'absolute', top: 8, right: 8, zIndex: 1 }}
+              aria-label="Fermer le QR code agrandi"
+            >✕</button>
+            <img src={showQrLarge.qrUrl} alt={`QR code speaker Cercle ${showQrLarge.side} agrandi`} style={{ display: 'block', width: 'min(78vw, 560px)', height: 'min(78vw, 560px)', maxWidth: 'calc(100vw - 80px)', maxHeight: 'calc(100vh - 130px)', background: '#fff', padding: 12, borderRadius: 6 }} />
+            <div style={{ marginTop: 12, fontSize: 12, fontWeight: 800, letterSpacing: 1, textTransform: 'uppercase', color: showQrLarge.side === 'B' ? 'var(--red)' : 'var(--text2)' }}>Speaker Cercle {showQrLarge.side}</div>
+          </div>
+        </div>
+      )}
+
       {/* ══════ STATS ══════ */}
       <div className="grid2" style={{ marginBottom: 12 }}>
         <div className="card" style={{ textAlign: 'center', padding: '24px 16px' }}>
@@ -454,14 +477,17 @@ export default function QualificationTab({ battle, judges, djs, speakers, crews,
       <div className="grid2" style={{ marginTop: 20, marginBottom: 24 }}>
         {[{ side: 'A', url: speakerAUrl }, { side: 'B', url: speakerBUrl }].map(({ side, url }) => {
           const isB = side === 'B'
+          const qrUrl = speakerQrUrl(url)
           return (
             <div key={side} className="card" style={{ border: `1px solid ${isB ? '#3d0000' : 'var(--border2)'}`, display: 'flex', alignItems: 'center', gap: 16, padding: 14 }}>
               <img
-                src={speakerQrUrl(url)}
+                src={qrUrl}
                 alt={`QR code speaker Cercle ${side}`}
                 width="112"
                 height="112"
-                style={{ display: 'block', background: '#fff', padding: 5, borderRadius: 5, flex: '0 0 auto' }}
+                onClick={() => setShowQrLarge({ side, url, qrUrl })}
+                title="Cliquer pour agrandir le QR code"
+                style={{ display: 'block', background: '#fff', padding: 5, borderRadius: 5, flex: '0 0 auto', cursor: 'zoom-in' }}
               />
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: 2, textTransform: 'uppercase', color: isB ? 'var(--red)' : 'var(--text2)', marginBottom: 6 }}>Speaker Cercle {side}</div>
