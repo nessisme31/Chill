@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import './PublicLivePage.css'
 
@@ -264,6 +264,35 @@ function CircleSide({ side, crews, index }) {
   const current = pairs[index] || []
   const upcoming = pairs.slice(index + 1)
   const isA = side === 'A'
+  const followListRef = useRef(null)
+  const [hiddenUpcomingCount, setHiddenUpcomingCount] = useState(0)
+
+  useEffect(() => {
+    const measureHiddenRows = () => {
+      const list = followListRef.current
+      if (!list) return
+      const rows = Array.from(list.children)
+      let visibleRows = 0
+      for (const row of rows) {
+        if (row.offsetTop + row.offsetHeight <= list.clientHeight + 1) visibleRows += 1
+        else break
+      }
+      const hiddenCount = upcoming.slice(visibleRows).reduce((total, pair) => total + pair.length, 0)
+      setHiddenUpcomingCount(hiddenCount)
+    }
+
+    measureHiddenRows()
+    const observer = typeof ResizeObserver !== 'undefined' && followListRef.current
+      ? new ResizeObserver(measureHiddenRows)
+      : null
+    if (observer) observer.observe(followListRef.current)
+    window.addEventListener('resize', measureHiddenRows)
+    return () => {
+      observer?.disconnect()
+      window.removeEventListener('resize', measureHiddenRows)
+    }
+  }, [upcoming])
+
   return (
     <section className={`circle-side ${isA ? 'circle-a' : 'circle-b'}`}>
       <div className="circle-header">CERCLE {side}</div>
@@ -272,12 +301,12 @@ function CircleSide({ side, crews, index }) {
         <div className="circle-current-teams" style={{ gridTemplateColumns: `repeat(${Math.max(1, current.length)}, minmax(0, 1fr))` }}>
           {current.map(team => <div className="circle-current-team" key={team.id}>
             <small>{team.sticker}</small>
-            <strong style={circleNameStyle(team.name, current.length > 1 ? .19 : .38, 40, 16)}>{team.name}</strong>
+            <strong style={{ ...circleNameStyle(team.name, current.length > 1 ? .19 : .38, 40, 16), fontWeight: 900 }}>{team.name}</strong>
           </div>)}
         </div>
       </div>
       <div className="circle-follow-title">À SUIVRE</div>
-      <div className="circle-follow-list">
+      <div className="circle-follow-list" ref={followListRef}>
         {upcoming.map((pair, indexPair) => (
           <div className="circle-follow" key={indexPair} style={{ gridTemplateColumns: `repeat(${Math.max(1, pair.length * 2 - 1)}, minmax(0, 1fr))` }}>
             {pair.map((team, index) => (
@@ -289,7 +318,7 @@ function CircleSide({ side, crews, index }) {
           </div>
         ))}
       </div>
-      <div className="circle-count">{upcoming.reduce((total, pair) => total + pair.length, 0)} CREW EN SUIVANT</div>
+      {hiddenUpcomingCount > 0 && <div className="circle-count">{hiddenUpcomingCount} CREW EN SUIVANT</div>}
     </section>
   )
 }
