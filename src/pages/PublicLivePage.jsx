@@ -4,6 +4,52 @@ import './PublicLivePage.css'
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value))
 
+function sortCircleCrews(crews, side) {
+  return (crews || [])
+    .filter(crew => crew.cypher === side)
+    .sort((a, b) => (parseInt(a.sticker?.slice(1)) || 0) - (parseInt(b.sticker?.slice(1)) || 0))
+}
+
+function makeCirclePairs(crews) {
+  if (!crews.length) return []
+  const pairs = []
+  if (crews.length % 2 === 0) {
+    for (let i = 0; i < crews.length; i += 2) pairs.push([crews[i], crews[i + 1]])
+  } else {
+    for (let i = 0; i < crews.length - 3; i += 2) pairs.push([crews[i], crews[i + 1]])
+    if (crews.length >= 3) pairs.push(crews.slice(-3))
+    else pairs.push([crews[0]])
+  }
+  return pairs
+}
+
+function fitTextSize(value, maxSize, minSize, maxWidth) {
+  if (typeof document === 'undefined') return maxSize
+  const canvas = document.createElement('canvas')
+  const context = canvas.getContext('2d')
+  if (!context) return maxSize
+  const text = String(value || '')
+  context.font = `900 ${maxSize}px Arial Black, Arial, sans-serif`
+  const measured = context.measureText(text).width
+  if (!measured || measured <= maxWidth) return maxSize
+  return Math.max(minSize, Math.floor(maxSize * maxWidth / measured))
+}
+
+function circleNameStyle(name, maxWidthRatio, maxSize, minSize) {
+  const viewportWidth = typeof window === 'undefined' ? 1920 : Math.max(window.innerWidth, 1280)
+  const fontSize = fitTextSize(name, maxSize, minSize, viewportWidth * maxWidthRatio * 2)
+  return {
+    fontSize: `${fontSize}px`,
+    lineHeight: 1.02,
+    display: '-webkit-box',
+    WebkitLineClamp: 2,
+    WebkitBoxOrient: 'vertical',
+    overflow: 'hidden',
+    overflowWrap: 'anywhere',
+    wordBreak: 'break-word',
+  }
+}
+
 function teamName(team) {
   if (!team) return '?'
   return [team.sticker, team.name].filter(Boolean).join(' ')
@@ -121,9 +167,8 @@ function PublicBracket({ battle, slots }) {
 }
 
 function CircleSide({ side, crews, index }) {
-  const teams = crews.filter(crew => crew.cypher === side).sort((a, b) => new Date(a.created_at || 0) - new Date(b.created_at || 0))
-  const pairs = []
-  for (let i = 0; i < teams.length; i += 2) pairs.push(teams.slice(i, i + 2))
+  const teams = sortCircleCrews(crews, side)
+  const pairs = makeCirclePairs(teams)
   const current = pairs[index] || []
   const upcoming = pairs.slice(index + 1)
   const isA = side === 'A'
@@ -133,7 +178,10 @@ function CircleSide({ side, crews, index }) {
       <div className="circle-current">
         <div className="circle-current-title">MAINTENANT DANS LE CERCLE</div>
         <div className="circle-current-teams" style={{ gridTemplateColumns: `repeat(${Math.max(1, current.length)}, minmax(0, 1fr))` }}>
-          {current.map(team => <div className="circle-current-team" key={team.id}><small>{team.sticker}</small><strong>{team.name}</strong></div>)}
+          {current.map(team => <div className="circle-current-team" key={team.id}>
+            <small>{team.sticker}</small>
+            <strong style={circleNameStyle(team.name, current.length > 1 ? .19 : .38, 40, 16)}>{team.name}</strong>
+          </div>)}
         </div>
       </div>
       <div className="circle-follow-title">À SUIVRE</div>
@@ -141,7 +189,10 @@ function CircleSide({ side, crews, index }) {
         {upcoming.map((pair, indexPair) => (
           <div className="circle-follow" key={indexPair} style={{ gridTemplateColumns: `repeat(${Math.max(1, pair.length * 2 - 1)}, minmax(0, 1fr))` }}>
             {pair.map((team, index) => (
-              <span key={team.id} className="circle-follow-team"><small>{team.sticker}</small>{team.name}</span>
+              <span key={team.id} className="circle-follow-team">
+                <small>{team.sticker}</small>
+                <strong style={circleNameStyle(team.name, pair.length === 3 ? .12 : .17, 20, 10)}>{team.name}</strong>
+              </span>
             )).flatMap((node, index, array) => index < array.length - 1 ? [node, <b key={`vs-${index}`}>VS</b>] : [node])}
           </div>
         ))}
