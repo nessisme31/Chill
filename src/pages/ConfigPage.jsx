@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 
-const publicAppBaseUrl = () => (
-  String(import.meta.env.VITE_PUBLIC_APP_URL || window.location.origin).replace(/\/+$/, '')
-)
+const publicAppBaseUrl = () => {
+  const configured = String(import.meta.env.VITE_PUBLIC_APP_URL || '').trim().replace(/\/+$/, '')
+  const isPlaceholder = !configured || /ton-url-publique-vercel\.app|example\.com/i.test(configured)
+  return isPlaceholder ? window.location.origin : configured
+}
 
 // ⚠️ Section doit être en dehors de ConfigPage pour éviter le bug de refocus
 function Section({ label, items, onAdd, onRm, onUpd, addLabel, readOnly = false }) {
