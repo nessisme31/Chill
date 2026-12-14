@@ -52,7 +52,7 @@ function circleNameStyle(name, maxWidthRatio, maxSize, minSize) {
 
 function teamName(team) {
   if (!team) return '?'
-  return [team.sticker, team.name].filter(Boolean).join(' ')
+  return team.name || '?'
 }
 
 function roundLabel(size, round) {
@@ -106,9 +106,9 @@ function useStageScale(width, height) {
   return scale
 }
 
-function TeamCard({ team, winner, loser, fontSize }) {
+function TeamCard({ team, winner, loser, side = 'left', fontSize }) {
   return (
-    <div className={`live-team ${winner ? 'winner' : ''} ${loser ? 'loser' : ''}`} style={{ fontSize }}>
+    <div className={`public-bracket-team ${side === 'right' ? 'align-right' : 'align-left'} ${winner ? 'winner' : ''} ${loser ? 'loser' : ''}`} style={{ fontSize }}>
       {team ? teamName(team) : '?'}
     </div>
   )
@@ -119,48 +119,84 @@ function PublicBracket({ battle, slots }) {
   const finalRound = Math.log2(size)
   const sideRounds = finalRound - 1
   const bracket = buildBracket(size, slots)
-  const columns = []
-  for (let round = 1; round <= sideRounds; round++) {
-    const count = size / (2 ** round) / 2
-    columns.push({ id: `left-${round}`, round, side: 'left', matches: Array.from({ length: count }, (_, i) => i + 1) })
-  }
-  columns.push({ id: 'final', round: finalRound, side: 'final', matches: [1] })
-  for (let round = sideRounds; round >= 1; round--) {
-    const count = size / (2 ** round) / 2
-    const start = size / (2 ** round) / 2 + 1
-    columns.push({ id: `right-${round}`, round, side: 'right', matches: Array.from({ length: count }, (_, i) => start + i) })
-  }
   const names = Object.values(bracket).flatMap(round => Object.values(round)).flatMap(match => [match.team1, match.team2]).filter(Boolean).map(teamName)
   const longest = Math.max(1, ...names.map(name => name.length))
-  const fontSize = clamp(22 - longest * .18, 10, 22)
+  const fontSize = clamp(25 - longest * .22, 13, 25)
   const finalMatch = bracket[finalRound]?.[1]
   const champion = finalMatch?.winner ? finalMatch[finalMatch.winner] : null
   const scale = useStageScale(1600, 900)
 
+  const teamHeight = 40
+  const teamGap = 4
+  const matchHeight = teamHeight * 2 + teamGap
+  const matchGap = 18
+  const firstRoundCount = size / 4
+  const firstRoundTotal = firstRoundCount * matchHeight + Math.max(0, firstRoundCount - 1) * matchGap
+  const firstRoundTop = (900 - firstRoundTotal) / 2
+  const positionsByRound = { 1: [] }
+
+  for (let i = 0; i < firstRoundCount; i++) {
+    positionsByRound[1].push(firstRoundTop + i * (matchHeight + matchGap))
+  }
+  for (let round = 2; round <= sideRounds; round++) {
+    const previous = positionsByRound[round - 1]
+    positionsByRound[round] = []
+    for (let i = 0; i < previous.length; i += 2) {
+      positionsByRound[round].push(((previous[i] + previous[i + 1]) / 2) + teamHeight / 2 - matchHeight / 2)
+    }
+  }
+
+  const leftX = sideRounds === 4 ? [20, 200, 330, 420] : [100, 280, 410]
+  const rightX = leftX.map(x => 1600 - 180 - x)
+  const finalTop = 900 / 2 - teamHeight / 2
+
   return (
     <div className="live-viewport">
       <div className="live-bracket-stage" style={{ transform: `scale(${scale})`, backgroundImage: battle.display_payload?.background ? `url(\"${battle.display_payload.background}\")` : undefined }}>
-      <div className="live-bracket-grid" style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(110px, 1fr))` }}>
-        {columns.map(column => (
-          <div key={column.id} className={`live-round ${column.side === 'final' ? 'final' : ''}`}>
-            <div className="live-round-label">{roundLabel(size, column.round)}</div>
-            <div className="live-round-matches">
-              {column.matches.map(matchNumber => {
-                const match = bracket[column.round]?.[matchNumber] || {}
-                return (
-                  <div key={matchNumber} className="live-match">
-                    <TeamCard team={match.team1} winner={match.winner === 'team1'} loser={Boolean(match.winner && match.winner !== 'team1')} fontSize={fontSize} />
-                    <TeamCard team={match.team2} winner={match.winner === 'team2'} loser={Boolean(match.winner && match.winner !== 'team2')} fontSize={fontSize} />
-                  </div>
-                )
-              })}
-            </div>
-            {column.side === 'final' && champion && (
-              <div className="live-champion"><div>CHAMPION</div><strong>{teamName(champion)}</strong></div>
-            )}
+        <div className={`public-bracket-canvas top-${size}`}>
+          {Array.from({ length: sideRounds }, (_, roundIndex) => {
+            const round = roundIndex + 1
+            const count = size / (2 ** round) / 2
+            const matchNumbers = Array.from({ length: count }, (_, i) => i + 1)
+            return matchNumbers.map((matchNumber, index) => {
+              const match = bracket[round]?.[matchNumber] || {}
+              return (
+                <div key={`left-${round}-${matchNumber}`} className="public-bracket-match" style={{ left: leftX[roundIndex], top: positionsByRound[round][index] }}>
+                  <TeamCard team={match.team1} winner={match.winner === 'team1'} loser={Boolean(match.winner && match.winner !== 'team1')} side="left" fontSize={fontSize} />
+                  <TeamCard team={match.team2} winner={match.winner === 'team2'} loser={Boolean(match.winner && match.winner !== 'team2')} side="left" fontSize={fontSize} />
+                </div>
+              )
+            })
+          })}
+
+          {Array.from({ length: sideRounds }, (_, roundIndex) => {
+            const round = roundIndex + 1
+            const count = size / (2 ** round) / 2
+            const rightStart = count + 1
+            return Array.from({ length: count }, (_, index) => {
+              const matchNumber = rightStart + index
+              const match = bracket[round]?.[matchNumber] || {}
+              return (
+                <div key={`right-${round}-${matchNumber}`} className="public-bracket-match" style={{ left: rightX[roundIndex], top: positionsByRound[round][index] }}>
+                  <TeamCard team={match.team1} winner={match.winner === 'team1'} loser={Boolean(match.winner && match.winner !== 'team1')} side="right" fontSize={fontSize} />
+                  <TeamCard team={match.team2} winner={match.winner === 'team2'} loser={Boolean(match.winner && match.winner !== 'team2')} side="right" fontSize={fontSize} />
+                </div>
+              )
+            })
+          })}
+
+          <div className="public-bracket-final" style={{ top: finalTop }}>
+            <TeamCard team={finalMatch?.team1} winner={finalMatch?.winner === 'team1'} loser={Boolean(finalMatch?.winner && finalMatch.winner !== 'team1')} side="left" fontSize={fontSize} />
+            <TeamCard team={finalMatch?.team2} winner={finalMatch?.winner === 'team2'} loser={Boolean(finalMatch?.winner && finalMatch.winner !== 'team2')} side="right" fontSize={fontSize} />
           </div>
-        ))}
-      </div>
+
+          {champion && (
+            <div className="public-bracket-champion">
+              <div>CHAMPION</div>
+              <strong>{teamName(champion)}</strong>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   )
