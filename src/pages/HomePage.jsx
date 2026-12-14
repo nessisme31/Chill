@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 
+const DEFAULT_PUBLIC_APP_URL = 'https://chill-nu-pied.vercel.app'
+
 export default function HomePage({ onNewBattle, onOpenBattle }) {
   const [battles,  setBattles]  = useState([])
   const [loading,  setLoading]  = useState(true)
@@ -34,9 +36,8 @@ export default function HomePage({ onNewBattle, onOpenBattle }) {
   const activeBattles    = battles.filter(b => b.status !== 'completed')
   const completedBattles = battles.filter(b => b.status === 'completed')
   const configuredPublicUrl = String(import.meta.env.VITE_PUBLIC_APP_URL || '').trim().replace(/\/+$/, '')
-  const loginBaseUrl = configuredPublicUrl && !/ton-url-publique-vercel\.app|example\.com/i.test(configuredPublicUrl)
-    ? configuredPublicUrl
-    : (typeof window === 'undefined' ? '' : window.location.origin)
+  const isInvalidPublicUrl = !configuredPublicUrl || /ton-url-publique-vercel\.app|example\.com|chill-bu278i4tz-effet-mer\.vercel\.app/i.test(configuredPublicUrl)
+  const loginBaseUrl = isInvalidPublicUrl ? DEFAULT_PUBLIC_APP_URL : configuredPublicUrl
   const loginUrl = `${loginBaseUrl}/`
   // Honor/Android scanners are more reliable with a standard positive QR:
   // dark modules on a light background, with a proper quiet zone.
