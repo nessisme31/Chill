@@ -32,6 +32,8 @@ export default function HomePage({ onNewBattle, onOpenBattle }) {
 
   const activeBattles    = battles.filter(b => b.status !== 'completed')
   const completedBattles = battles.filter(b => b.status === 'completed')
+  const loginUrl = typeof window === 'undefined' ? '/' : new URL('/', window.location.origin).toString()
+  const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=${encodeURIComponent(loginUrl)}`
 
   return (
     <div className="page">
@@ -64,14 +66,29 @@ export default function HomePage({ onNewBattle, onOpenBattle }) {
       )}
 
       {/* Header */}
-      <div className="flex-between" style={{ marginBottom: 32 }}>
+      <div className="flex-between" style={{ marginBottom: 32, alignItems: 'flex-start', gap: 20 }}>
         <div>
           <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text3)', letterSpacing: '3px', textTransform: 'uppercase', marginBottom: 6 }}>
             Battle Management
           </div>
           <div className="title-lg">Les Chill</div>
         </div>
-        <button className="btn btn-white" onClick={onNewBattle}>+ Nouveau Battle</button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px', background: '#111', borderColor: 'var(--border2)' }}>
+            <img
+              src={qrCodeUrl}
+              alt="QR code pour ouvrir la page de connexion sur une tablette"
+              width="82"
+              height="82"
+              style={{ display: 'block', background: '#fff', padding: 4, borderRadius: 4 }}
+            />
+            <div style={{ maxWidth: 150 }}>
+              <div style={{ fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '.5px', marginBottom: 4 }}>Connexion tablette</div>
+              <div className="muted" style={{ fontSize: 11, lineHeight: 1.35 }}>Scannez pour ouvrir la page de connexion.</div>
+            </div>
+          </div>
+          <button className="btn btn-white" onClick={onNewBattle}>+ Nouveau Battle</button>
+        </div>
       </div>
 
       {loading ? (
