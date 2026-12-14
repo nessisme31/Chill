@@ -1,6 +1,10 @@
 import { useState, useEffect, useRef } from 'react'
 import { supabase } from '../lib/supabase'
 
+const publicAppBaseUrl = () => (
+  String(import.meta.env.VITE_PUBLIC_APP_URL || window.location.origin).replace(/\/+$/, '')
+)
+
 // ── Constantes bracket flat (style référence)
 const TH   = 22    // hauteur d'une boîte équipe
 const TW   = 88    // largeur d'une boîte équipe
@@ -511,7 +515,7 @@ export default function BracketTab({ battle, crews }) {
 
   // ─── Affichage écran public ───────────────────────────────────────────────────
   const openDisplayMode = async () => {
-    const url = `${window.location.origin}/live/${battle.id}`
+    const url = `${publicAppBaseUrl()}/live/${battle.id}`
     const { error } = await supabase.from('battles').update({
       display_mode: 'bracket',
       display_payload: { background: background || null },
