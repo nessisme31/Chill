@@ -77,16 +77,26 @@ export default function QualificationTab({ battle, judges, djs, speakers, crews,
     await supabase.from('judges').update({ cypher: val }).eq('id', judgeId)
   }
 
+  const syncPublicCircles = async (nextIdxA, nextIdxB) => {
+    const { error } = await supabase.from('battles').update({
+      display_payload: { idxA: nextIdxA, idxB: nextIdxB },
+      display_updated_at: new Date().toISOString(),
+    }).eq('id', battle.id)
+    if (error) console.error('Impossible de synchroniser l’affichage public des cercles', error)
+  }
+
   const navigate = (side, delta) => {
-    if (side === 'A') {
-      const newIdx = Math.max(0, Math.min(pairsA.length, idxA + delta))
-      setIdxA(newIdx)
-      channelRef.current?.postMessage({ idxA: newIdx, idxB })
-    } else {
-      const newIdx = Math.max(0, Math.min(pairsB.length, idxB + delta))
-      setIdxB(newIdx)
-      channelRef.current?.postMessage({ idxA, idxB: newIdx })
-    }
+    const nextIdxA = side === 'A'
+      ? Math.max(0, Math.min(pairsA.length, idxA + delta))
+      : idxA
+    const nextIdxB = side === 'B'
+      ? Math.max(0, Math.min(pairsB.length, idxB + delta))
+      : idxB
+
+    setIdxA(nextIdxA)
+    setIdxB(nextIdxB)
+    channelRef.current?.postMessage({ idxA: nextIdxA, idxB: nextIdxB })
+    void syncPublicCircles(nextIdxA, nextIdxB)
   }
 
   const printSheets = (cypher) => {
