@@ -510,136 +510,19 @@ export default function BracketTab({ battle, crews }) {
   }
 
   // ─── Affichage écran public ───────────────────────────────────────────────────
-  const openDisplayMode = () => {
-    const channelName = `citc_bracket_display_${battle.id}`
-    const initialState = JSON.stringify({ bracket, champion, background }).replace(/</g, '\\u003c')
-    const w = window.open('', '_blank')
-    if (!w) { alert('Autorisez les popups pour ouvrir l’affichage du bracket'); return }
-
-    displayChannelRef.current?.close()
-    displayChannelRef.current = new BroadcastChannel(channelName)
-
-    const publicColumnConfig = []
-    for (let round = 1; round <= sideRounds; round++) {
-      publicColumnConfig.push({ id: `leftR${round}`, round, matches: roundMatchNumbers(round, 'left'), label: roundLabel(round) })
+  const openDisplayMode = async () => {
+    const url = `${window.location.origin}/live/${battle.id}`
+    const { error } = await supabase.from('battles').update({
+      display_mode: 'bracket',
+      display_payload: { background: background || null },
+      display_updated_at: new Date().toISOString(),
+    }).eq('id', battle.id)
+    if (error) {
+      alert('Impossible d’ouvrir l’affichage public : ' + error.message)
+      return
     }
-    publicColumnConfig.push({ id: 'final', round: finalRound, matches: [1], label: roundLabel(finalRound), final: true })
-    for (let round = sideRounds; round >= 1; round--) {
-      publicColumnConfig.push({ id: `rightR${round}`, round, matches: roundMatchNumbers(round, 'right'), label: roundLabel(round) })
-    }
-    const publicGridColumns = publicColumnConfig.length
-
-    const html = `<!DOCTYPE html><html lang="fr"><head>
-      <meta charset="UTF-8">
-      <meta name="viewport" content="width=device-width,initial-scale=1">
-      <title>${battle.name} — Bracket écran</title>
-      <style>
-        *{box-sizing:border-box}
-        html,body{width:100vw;height:100vh;margin:0;background:#050505;color:#fff;font-family:Arial,Helvetica,sans-serif;overflow:hidden}
-        body{padding:0;background-attachment:fixed;background-size:cover;background-position:center}
-        .bracket{width:100vw;height:100vh;min-height:0;padding:clamp(8px,1.4vw,26px);display:grid;grid-template-columns:repeat(${publicGridColumns},minmax(0,1fr));gap:clamp(8px,1.2vw,24px);align-items:stretch;overflow:hidden}
-        .round{display:flex;flex-direction:column;justify-content:space-around;gap:clamp(8px,1vh,18px);min-width:0;min-height:0}
-        .round>div[id]{display:flex;flex:1;min-height:0;flex-direction:column;justify-content:space-around;gap:clamp(8px,1vh,18px)}
-        .round.left{text-align:left}.round.right{text-align:right}
-        .round.final{justify-content:center}
-        .round.final>div[id]{flex:0 0 auto;min-height:0}
-        .round.final #final{display:flex;flex-direction:column;justify-content:center;width:100%}
-        .round.final #champion{display:none;width:100%;flex:none !important}
-        .match{width:100%;background:#111;border:1px solid #333;border-radius:7px;overflow:hidden;box-shadow:0 4px 18px rgba(0,0,0,.28)}
-        .champion-card{width:100%;margin-top:clamp(18px,2.5vh,36px);border:2px solid #f1c84b;border-radius:7px;overflow:hidden;background:#c79617;box-shadow:0 0 22px rgba(212,160,23,.5)}
-        .champion-label{padding:clamp(7px,1vh,14px) 10px;background:#c79617;color:#1a1200;font-weight:900;font-size:clamp(9px,1vw,18px);letter-spacing:.04em;text-transform:uppercase;text-align:center}
-        .champion-name{padding:clamp(8px,1.2vh,16px) 10px;background:#c79617;color:#1a1200;font-weight:900;text-transform:uppercase;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:clip;text-align:center}
-        .final .match{border-color:#c79617;box-shadow:0 0 18px rgba(212,160,23,.2)}
-        .team{min-height:clamp(34px,5.2vh,68px);display:flex;align-items:center;justify-content:center;padding:6px 10px;font-size:clamp(9px,1.35vw,28px);font-weight:800;text-align:center;text-transform:uppercase;line-height:1.05;white-space:normal;overflow-wrap:anywhere;word-break:break-word;overflow:hidden}
-        .team + .team{border-top:1px solid #333}
-        .team.pending{color:#555;font-weight:600;text-transform:none}
-        .team.win{background:#111;color:#fff}
-        .team.los{background:#111;color:#fff;opacity:.3}
-        .round-label{display:none}
-        @media (max-width:900px){.bracket{grid-template-columns:repeat(${publicGridColumns},minmax(120px,1fr));overflow-x:hidden}.team{font-size:clamp(8px,1.6vw,16px)}}
-      </style>
-      </head><body>
-        <div class="bracket">
-          ${publicColumnConfig.map(column => `<div class="round ${column.final ? 'final' : column.id.startsWith('left') ? 'left' : 'right'}"><div class="round-label">${column.label}</div><div id="${column.id}"></div>${column.final ? '<div id="champion" class="champion-card" style="display:none"><div class="champion-label">CHAMPION</div><div id="championName" class="champion-name"></div></div>' : ''}</div>`).join('')}
-        </div>
-        <script>
-          const initial = ${initialState};
-          const columnConfig = ${JSON.stringify(publicColumnConfig)};
-          const channel = new BroadcastChannel(${JSON.stringify(channelName)});
-          const backgroundKey = ${JSON.stringify(`citc_bracket_background_${battle.id}`)};
-          const applyBackground = (dataUrl) => {
-            document.body.style.backgroundImage = dataUrl
-              ? 'url("' + dataUrl + '")'
-              : '';
-            document.body.style.backgroundSize = dataUrl ? 'cover' : '';
-            document.body.style.backgroundPosition = dataUrl ? 'center' : '';
-            document.body.style.backgroundAttachment = dataUrl ? 'fixed' : '';
-            try { dataUrl ? localStorage.setItem(backgroundKey, dataUrl) : localStorage.removeItem(backgroundKey); } catch (e) {}
-          };
-          try {
-            const savedBackground = initial.background || localStorage.getItem(backgroundKey);
-            if (savedBackground) applyBackground(savedBackground);
-          } catch (e) {}
-          const esc = (value) => String(value ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-          const fitGlobalFontSize = (names, maxSize, minSize, maxWidth) => {
-            const canvas = document.createElement('canvas');
-            const context = canvas.getContext('2d');
-            context.font = '800 ' + maxSize + 'px Arial, Helvetica, sans-serif';
-            const widest = Math.max(1, ...names.map(name => context.measureText(String(name || '')).width));
-            return widest <= maxWidth ? maxSize : Math.max(minSize, Math.floor(maxSize * maxWidth / widest));
-          };
-          const matchHtml = (m, fontSize) => {
-            const match = m || { team1:null, team2:null, winner:null };
-            const row = (team, slot) => {
-              const win = match.winner === slot;
-              const los = match.winner && match.winner !== slot;
-              const cls = win ? ' win' : los ? ' los' : (!team ? ' pending' : '');
-              return '<div class="team' + cls + '" style="font-size:' + fontSize.toFixed(1) + 'px">' + (team ? esc(team.name) : '?') + '</div>';
-            };
-            return '<div class="match">' + row(match.team1,'team1') + row(match.team2,'team2') + '</div>';
-          };
-          const renderColumn = (id, data, round, matches, fontSize) => {
-            document.getElementById(id).innerHTML = matches.map(m => matchHtml(data.bracket?.[round]?.[m], fontSize)).join('');
-          };
-          const renderChampion = (data, fontSize) => {
-            const championCard = document.getElementById('champion');
-            const championNameEl = document.getElementById('championName');
-            const championName = data.champion?.name || '';
-            const hasChampion = Boolean(championName);
-            championCard.style.display = hasChampion ? 'block' : 'none';
-            championNameEl.textContent = championName;
-            championNameEl.style.fontSize = fontSize.toFixed(1) + 'px';
-          };
-          const render = (data) => {
-            const allTeams = Object.values(data.bracket || {})
-              .flatMap(round => Object.values(round || {}))
-              .flatMap(match => [match?.team1, match?.team2])
-              .filter(Boolean);
-            const allNames = allTeams.map(team => String(team.name || ''));
-            if (data.champion?.name) allNames.push(String(data.champion.name));
-            const longestName = Math.max(1, ...allNames.map(name => name.length));
-            const padding = Math.max(16, window.innerWidth * 0.028);
-            const gap = Math.max(8, window.innerWidth * 0.012);
-            const boxWidth = (window.innerWidth - (padding * 2) - (gap * (columnConfig.length - 1))) / columnConfig.length;
-            const usableWidth = Math.max(44, boxWidth - 22);
-            // Une seule taille globale, calculée à partir du nom le plus long.
-            // Elle augmente pour les noms courts, mais reste assez petite pour
-            // que le nom le plus long reste dans sa case.
-            const fontSize = fitGlobalFontSize(allNames, 22, 9, usableWidth);
-            columnConfig.forEach(column => renderColumn(column.id, data, column.round, column.matches, fontSize));
-            renderChampion(data, fontSize);
-          };
-          render(initial);
-          channel.onmessage = (event) => {
-            if (event.data.background !== undefined) applyBackground(event.data.background);
-            render(event.data);
-          };
-        </script>
-      </body></html>`
-    w.document.write(html)
-    w.document.close()
-    w.focus()
-    displayChannelRef.current.postMessage({ bracket, champion, background })
+    window.open(url, 'citc-live-display')
+    try { await navigator.clipboard?.writeText(url) } catch {}
   }
 
   // ─── Impression ──────────────────────────────────────────────────────────────
