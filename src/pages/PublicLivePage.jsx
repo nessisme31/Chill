@@ -10,6 +10,24 @@ function sortCircleCrews(crews, side) {
     .sort((a, b) => (parseInt(a.sticker?.slice(1)) || 0) - (parseInt(b.sticker?.slice(1)) || 0))
 }
 
+function orderCircleCrews(crews, side, qualificationOrder) {
+  const base = sortCircleCrews(crews, side)
+  const byId = new Map(base.map(crew => [String(crew.id), crew]))
+  const ordered = []
+  const savedIds = Array.isArray(qualificationOrder?.[side]) ? qualificationOrder[side] : []
+
+  savedIds.forEach(id => {
+    const key = String(id)
+    const crew = byId.get(key)
+    if (crew) {
+      ordered.push(crew)
+      byId.delete(key)
+    }
+  })
+
+  return [...ordered, ...base.filter(crew => byId.has(String(crew.id)))]
+}
+
 function makeCirclePairs(crews) {
   if (!crews.length) return []
   const pairs = []
@@ -258,8 +276,8 @@ function PublicBracket({ battle, slots }) {
   )
 }
 
-function CircleSide({ side, crews, index }) {
-  const teams = sortCircleCrews(crews, side)
+function CircleSide({ side, crews, index, qualificationOrder }) {
+  const teams = orderCircleCrews(crews, side, qualificationOrder)
   const pairs = makeCirclePairs(teams)
   const current = pairs[index] || []
   const upcoming = pairs.slice(index + 1)
@@ -325,16 +343,16 @@ function CircleSide({ side, crews, index }) {
   )
 }
 
-function PublicCircles({ crews, payload }) {
+function PublicCircles({ crews, payload, qualificationOrder }) {
   const scale = useStageScale(1920, 1080)
   return (
     <div className="live-viewport">
       <div className="live-circles-stage" style={{ transform: `scale(${scale})` }}>
         <div className="live-circles-page">
           <div className="circles-logo"><img src="/CITC-Stamp-White.png" alt="Chill in the City" /></div>
-          <CircleSide side="A" crews={crews} index={Number(payload?.idxA) || 0} />
+          <CircleSide side="A" crews={crews} index={Number(payload?.idxA) || 0} qualificationOrder={qualificationOrder} />
           <div className="circles-divider" />
-          <CircleSide side="B" crews={crews} index={Number(payload?.idxB) || 0} />
+          <CircleSide side="B" crews={crews} index={Number(payload?.idxB) || 0} qualificationOrder={qualificationOrder} />
         </div>
       </div>
     </div>
@@ -372,6 +390,6 @@ export default function PublicLivePage({ battleId }) {
   if (loading) return <div className="live-empty">Chargement…</div>
   if (!battle) return <div className="live-empty">Battle introuvable</div>
   if (battle.display_mode === 'bracket') return <PublicBracket battle={battle} slots={slots} />
-  if (battle.display_mode === 'circles') return <PublicCircles crews={crews} payload={battle.display_payload || {}} />
+  if (battle.display_mode === 'circles') return <PublicCircles crews={crews} payload={battle.display_payload || {}} qualificationOrder={battle.qualification_order || {}} />
   return <div className="live-empty" />
 }
