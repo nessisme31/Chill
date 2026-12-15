@@ -39,11 +39,41 @@ function sortByCypher(crews, cypher) {
     .sort((a, b) => (parseInt(a.sticker?.slice(1)) || 0) - (parseInt(b.sticker?.slice(1)) || 0))
 }
 
+function orderedCrewsForSide(crews, cypher, qualificationOrder) {
+  const base = sortByCypher(crews, cypher)
+  const byId = new Map(base.map(crew => [String(crew.id), crew]))
+  const ordered = []
+  const savedIds = Array.isArray(qualificationOrder?.[cypher]) ? qualificationOrder[cypher] : []
+
+  savedIds.forEach(id => {
+    const key = String(id)
+    const crew = byId.get(key)
+    if (crew) {
+      ordered.push(crew)
+      byId.delete(key)
+    }
+  })
+
+  return [...ordered, ...base.filter(crew => byId.has(String(crew.id)))]
+}
+
+function normalizeQualificationOrder(crews, qualificationOrder) {
+  return ['A', 'B'].reduce((result, cypher) => {
+    result[cypher] = orderedCrewsForSide(crews, cypher, qualificationOrder).map(crew => crew.id)
+    return result
+  }, { A: [], B: [] })
+}
+
+function pairKey(pair) {
+  return pair.map(crew => String(crew.id)).join('|')
+}
+
 export default function QualificationTab({ battle, judges, djs, speakers, crews, refreshCrews }) {
   const [assignments, setAssignments] = useState({})
   const [showAssign,  setShowAssign]  = useState(false)
   const [idxA,        setIdxA]        = useState(0)
   const [idxB,        setIdxB]        = useState(0)
+  const [qualificationOrder, setQualificationOrder] = useState({ A: [], B: [] })
   const [showQrLarge, setShowQrLarge] = useState(null)
   const channelRef = useRef(null)
 
@@ -52,14 +82,37 @@ export default function QualificationTab({ battle, judges, djs, speakers, crews,
   const diff = Math.abs(cA - cB)
   const weaker = cA < cB ? 'A' : 'B'
 
-  const pairsA = useMemo(() => makePairs(sortByCypher(crews, 'A')), [crews])
-  const pairsB = useMemo(() => makePairs(sortByCypher(crews, 'B')), [crews])
+  const pairsA = useMemo(() => makePairs(orderedCrewsForSide(crews, 'A', qualificationOrder)), [crews, qualificationOrder])
+  const pairsB = useMemo(() => makePairs(orderedCrewsForSide(crews, 'B', qualificationOrder)), [crews, qualificationOrder])
   const speakerAUrl = `${publicAppBaseUrl()}/speaker/A/${battle.id}`
   const speakerBUrl = `${publicAppBaseUrl()}/speaker/B/${battle.id}`
   // Keep the QR payload high-contrast for older and Honor/Android scanners.
   const speakerQrUrl = (url) => `https://api.qrserver.com/v1/create-qr-code/?data=${encodeURIComponent(String(url).trim())}&size=300x300&margin=8&qzone=4&ecc=M&color=000000&bgcolor=FFFFFF&charset-source=UTF-8`
 
   useEffect(() => { loadAssignments() }, [battle.id])
+
+  useEffect(() => {
+    let active = true
+    const loadQualificationState = async () => {
+      const { data, error } = await supabase
+        .from('battles')
+        .select('qualification_order, display_payload')
+        .eq('id', battle.id)
+        .single()
+
+      if (!active || error) return
+
+      const normalizedOrder = normalizeQualificationOrder(crews, data?.qualification_order)
+      const savedIdxA = Number(data?.display_payload?.idxA)
+      const savedIdxB = Number(data?.display_payload?.idxB)
+      setQualificationOrder(normalizedOrder)
+      setIdxA(Number.isFinite(savedIdxA) ? Math.max(0, Math.min(makePairs(orderedCrewsForSide(crews, 'A', normalizedOrder)).length, savedIdxA)) : 0)
+      setIdxB(Number.isFinite(savedIdxB) ? Math.max(0, Math.min(makePairs(orderedCrewsForSide(crews, 'B', normalizedOrder)).length, savedIdxB)) : 0)
+    }
+
+    void loadQualificationState()
+    return () => { active = false }
+  }, [battle.id, crews.length])
 
   useEffect(() => {
     channelRef.current = new BroadcastChannel('citc_qualif_' + battle.id)
@@ -73,10 +126,11 @@ export default function QualificationTab({ battle, judges, djs, speakers, crews,
     channelRef.current?.postMessage({
       idxA,
       idxB,
-      crewsA: sortByCypher(crews, 'A'),
-      crewsB: sortByCypher(crews, 'B'),
+      qualificationOrder,
+      crewsA: orderedCrewsForSide(crews, 'A', qualificationOrder),
+      crewsB: orderedCrewsForSide(crews, 'B', qualificationOrder),
     })
-  }, [crews, idxA, idxB])
+  }, [crews, idxA, idxB, qualificationOrder])
 
   const loadAssignments = async () => {
     const { data } = await supabase.from('judges').select('id, cypher').eq('battle_id', battle.id)
@@ -92,8 +146,9 @@ export default function QualificationTab({ battle, judges, djs, speakers, crews,
     await supabase.from('judges').update({ cypher: val }).eq('id', judgeId)
   }
 
-  const syncPublicCircles = async (nextIdxA, nextIdxB) => {
+  const syncPublicCircles = async (nextIdxA, nextIdxB, nextOrder = qualificationOrder) => {
     const { error } = await supabase.from('battles').update({
+      qualification_order: normalizeQualificationOrder(crews, nextOrder),
       display_payload: { idxA: nextIdxA, idxB: nextIdxB },
       display_updated_at: new Date().toISOString(),
     }).eq('id', battle.id)
@@ -111,11 +166,65 @@ export default function QualificationTab({ battle, judges, djs, speakers, crews,
     setIdxA(nextIdxA)
     setIdxB(nextIdxB)
     channelRef.current?.postMessage({ idxA: nextIdxA, idxB: nextIdxB })
-    void syncPublicCircles(nextIdxA, nextIdxB)
+    void syncPublicCircles(nextIdxA, nextIdxB, qualificationOrder)
+  }
+
+  const moveQualificationBattle = async (side, battleIndex, action) => {
+    const pairs = side === 'A' ? pairsA : pairsB
+    const currentIndex = side === 'A' ? idxA : idxB
+    if (!pairs[battleIndex] || pairs.length < 2) return
+
+    if (action === 'up' && battleIndex === 0) return
+    if (action === 'down' && battleIndex >= pairs.length - 1) return
+    if (action === 'end' && battleIndex >= pairs.length - 1) return
+    if (action === 'afterCurrent' && battleIndex === currentIndex) return
+
+    const currentKey = pairs[currentIndex] ? pairKey(pairs[currentIndex]) : null
+    const nextPairs = pairs.map(pair => [...pair])
+    const [moving] = nextPairs.splice(battleIndex, 1)
+    let insertAt = nextPairs.length
+
+    if (action === 'up') insertAt = Math.max(0, battleIndex - 1)
+    if (action === 'down') insertAt = Math.min(nextPairs.length, battleIndex + 1)
+    if (action === 'afterCurrent') {
+      const remainingCurrentIndex = nextPairs.findIndex(pair => pairKey(pair) === currentKey)
+      if (remainingCurrentIndex < 0) return
+      insertAt = remainingCurrentIndex + 1
+    }
+
+    nextPairs.splice(insertAt, 0, moving)
+    const nextOrder = { ...qualificationOrder, [side]: nextPairs.flat().map(crew => crew.id) }
+    const movedCurrentToEnd = action === 'end' && battleIndex === currentIndex
+    const nextIndex = movedCurrentToEnd
+      ? Math.min(currentIndex, nextPairs.length - 1)
+      : Math.max(0, nextPairs.findIndex(pair => pairKey(pair) === currentKey))
+
+    setQualificationOrder(nextOrder)
+    if (side === 'A') setIdxA(nextIndex)
+    else setIdxB(nextIndex)
+
+    const nextIdxA = side === 'A' ? nextIndex : idxA
+    const nextIdxB = side === 'B' ? nextIndex : idxB
+    channelRef.current?.postMessage({ idxA: nextIdxA, idxB: nextIdxB, qualificationOrder: nextOrder })
+    await syncPublicCircles(nextIdxA, nextIdxB, nextOrder)
+  }
+
+  const renderOrderActions = (side, battleIndex, pairs) => {
+    const currentIndex = side === 'A' ? idxA : idxB
+    const actionStyle = { padding: '3px 6px', fontSize: 10, lineHeight: 1.1 }
+    const run = (action) => () => { void moveQualificationBattle(side, battleIndex, action) }
+    return (
+      <div className="flex" style={{ gap: 4, flexWrap: 'wrap', justifyContent: 'center', marginTop: 6 }}>
+        <button className="btn btn-ghost btn-sm" style={actionStyle} disabled={battleIndex === 0} onClick={run('up')}>↑ Monter</button>
+        <button className="btn btn-ghost btn-sm" style={actionStyle} disabled={battleIndex >= pairs.length - 1} onClick={run('down')}>↓ Descendre</button>
+        <button className="btn btn-ghost btn-sm" style={actionStyle} disabled={battleIndex === currentIndex || pairs.length < 2} onClick={run('afterCurrent')}>Après actuelle</button>
+        <button className="btn btn-ghost btn-sm" style={actionStyle} disabled={battleIndex >= pairs.length - 1} onClick={run('end')}>Mettre à la fin</button>
+      </div>
+    )
   }
 
   const printSheets = (cypher) => {
-    const filtered = sortByCypher(crews, cypher)
+    const filtered = orderedCrewsForSide(crews, cypher, qualificationOrder)
     const battles = makePairs(filtered)
     const assignedJudges = judges.filter(j => assignments[j.id] === cypher)
     const judgeNames = assignedJudges.length > 0 ? assignedJudges.map(j => j.name).join(', ') : '—'
@@ -201,7 +310,7 @@ export default function QualificationTab({ battle, judges, djs, speakers, crews,
       .replace(/'/g, '&#039;')
 
     const renderCircle = (cypher) => {
-      const filtered = sortByCypher(crews, cypher)
+      const filtered = orderedCrewsForSide(crews, cypher, qualificationOrder)
       const isB = cypher === 'B'
       const rows = filtered.map((crew, index) => `<tr>
         <td class="sticker ${isB ? 'sticker-b' : 'sticker-a'}">${safe(crew.sticker)}</td>
@@ -265,6 +374,7 @@ export default function QualificationTab({ battle, judges, djs, speakers, crews,
   const openDisplayMode = async () => {
     const url = `${publicAppBaseUrl()}/live/${battle.id}`
     const { error } = await supabase.from('battles').update({
+      qualification_order: normalizeQualificationOrder(crews, qualificationOrder),
       display_mode: 'circles',
       display_payload: { idxA, idxB },
       display_updated_at: new Date().toISOString(),
@@ -446,6 +556,8 @@ export default function QualificationTab({ battle, judges, djs, speakers, crews,
                       ))}
                     </div>
 
+                    {renderOrderActions(side, idx, pairs)}
+
                     <div className="flex-center" style={{ gap: 8, marginBottom: 14 }}>
                       <button
                         className="btn btn-ghost btn-sm"
@@ -469,11 +581,18 @@ export default function QualificationTab({ battle, judges, djs, speakers, crews,
                     {upcoming.length > 0 && (
                       <div style={{ borderTop: '1px solid var(--border2)', paddingTop: 10 }}>
                         <div style={{ fontSize: 9, fontWeight: 700, color: 'var(--text3)', letterSpacing: 2, textTransform: 'uppercase', marginBottom: 6 }}>À suivre</div>
-                        {upcoming.map((pair, i) => (
-                          <div key={i} style={{ fontSize: 11, fontWeight: 600, padding: '4px 0', borderBottom: '1px solid var(--border)', color: 'var(--text3)', textTransform: 'uppercase' }}>
-                            {pair.map(t => `${t.sticker} ${t.name}`).join(' vs ')}
+                        {upcoming.map((pair, i) => {
+                          const pairIndex = idx + i + 1
+                          return (
+                          <div key={pairIndex} style={{ padding: '6px 0', borderBottom: '1px solid var(--border)', color: 'var(--text3)', textTransform: 'uppercase' }}>
+                            <div style={{ fontSize: 11, fontWeight: 600 }}>
+                              <span style={{ color: 'var(--text2)', marginRight: 6 }}>Battle {pairIndex + 1}</span>
+                              {pair.map(t => `${t.sticker} ${t.name}`).join(' vs ')}
+                            </div>
+                            {renderOrderActions(side, pairIndex, pairs)}
                           </div>
-                        ))}
+                          )
+                        })}
                       </div>
                     )}
                   </>
