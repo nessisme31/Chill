@@ -194,8 +194,13 @@ export default function QualificationTab({ battle, judges, djs, speakers, crews,
 
     nextPairs.splice(insertAt, 0, moving)
     const nextOrder = { ...qualificationOrder, [side]: nextPairs.flat().map(crew => crew.id) }
+    // Si le battle actuellement affiché descend d'une position, le battle
+    // qui le suivait doit prendre immédiatement sa place à l'écran. L'index
+    // reste donc identique, tandis que le battle déplacé se retrouve juste
+    // après lui. Même logique pour "Mettre à la fin".
+    const movedCurrentDown = action === 'down' && battleIndex === currentIndex
     const movedCurrentToEnd = action === 'end' && battleIndex === currentIndex
-    const nextIndex = movedCurrentToEnd
+    const nextIndex = movedCurrentDown || movedCurrentToEnd
       ? Math.min(currentIndex, nextPairs.length - 1)
       : Math.max(0, nextPairs.findIndex(pair => pairKey(pair) === currentKey))
 
