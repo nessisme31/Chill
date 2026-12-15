@@ -200,7 +200,11 @@ export default function QualificationTab({ battle, judges, djs, speakers, crews,
     // après lui. Même logique pour "Mettre à la fin".
     const movedCurrentDown = action === 'down' && battleIndex === currentIndex
     const movedCurrentToEnd = action === 'end' && battleIndex === currentIndex
-    const nextIndex = movedCurrentDown || movedCurrentToEnd
+    // Si le battle juste après le battle actuel monte, il prend sa place.
+    // L'index courant reste donc identique, mais il pointe maintenant vers
+    // le battle déplacé.
+    const movedNextIntoCurrent = action === 'up' && battleIndex === currentIndex + 1
+    const nextIndex = movedCurrentDown || movedCurrentToEnd || movedNextIntoCurrent
       ? Math.min(currentIndex, nextPairs.length - 1)
       : Math.max(0, nextPairs.findIndex(pair => pairKey(pair) === currentKey))
 
