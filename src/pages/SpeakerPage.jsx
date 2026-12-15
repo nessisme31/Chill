@@ -8,6 +8,24 @@ function sortCircleCrews(crews, side) {
     .sort((a, b) => (parseInt(a.sticker?.slice(1)) || 0) - (parseInt(b.sticker?.slice(1)) || 0))
 }
 
+function orderCircleCrews(crews, side, qualificationOrder) {
+  const base = sortCircleCrews(crews, side)
+  const byId = new Map(base.map(crew => [String(crew.id), crew]))
+  const ordered = []
+  const savedIds = Array.isArray(qualificationOrder?.[side]) ? qualificationOrder[side] : []
+
+  savedIds.forEach(id => {
+    const key = String(id)
+    const crew = byId.get(key)
+    if (crew) {
+      ordered.push(crew)
+      byId.delete(key)
+    }
+  })
+
+  return [...ordered, ...base.filter(crew => byId.has(String(crew.id)))]
+}
+
 function makePairs(crews) {
   if (!crews.length) return []
   const pairs = []
@@ -61,7 +79,7 @@ export default function SpeakerPage({ battleId, side }) {
     }
   }, [battleId, normalizedSide])
 
-  const teams = useMemo(() => sortCircleCrews(crews, normalizedSide), [crews, normalizedSide])
+  const teams = useMemo(() => orderCircleCrews(crews, normalizedSide, battle?.qualification_order), [crews, normalizedSide, battle?.qualification_order])
   const pairs = useMemo(() => makePairs(teams), [teams])
   const currentIndex = Number(battle?.display_payload?.[normalizedSide === 'A' ? 'idxA' : 'idxB']) || 0
   const current = pairs[currentIndex] || []
