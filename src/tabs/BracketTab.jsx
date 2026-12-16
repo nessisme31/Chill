@@ -595,10 +595,15 @@ export default function BracketTab({ battle, crews }) {
     colsParts.push(`<div style="width:${CP}px;flex-shrink:0;padding:${printPadding(sideRounds)}px ${CN}px 0">${card(finalRound,1,'none',true)}</div>`)
     for (let round = sideRounds; round >= 1; round--) colsParts.push(printColumn(round, 'right'))
     const cols = colsParts.join('')
+    // Une feuille A4 paysage offre environ 1000 px utiles à 96 dpi avec
+    // les marges d'impression. Le TOP 32 contient 9 colonnes, il faut donc
+    // réduire l'ensemble du bracket sans modifier les proportions internes.
+    const printContentWidth = colsParts.length * CP
+    const printScale = Math.min(1, 1000 / printContentWidth)
     const html = `<!DOCTYPE html><html><head><title>${battle.name} — Bracket</title>
 <style>@page{size:A4 landscape;margin:8mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;margin:0;width:100%;text-align:center}
-.bracket-print{width:100%;display:flex;justify-content:center;overflow:visible}
-.bracket-content{display:flex;align-items:flex-start;width:max-content}
+.bracket-print{width:100%;height:180mm;display:flex;justify-content:center;align-items:flex-start;overflow:hidden;page-break-inside:avoid;break-inside:avoid}
+.bracket-content{display:flex;align-items:flex-start;width:max-content;transform:scale(${printScale});transform-origin:top center}
 .mc{background:#fff;border:1px solid #ccc;border-radius:2px;overflow:hidden;width:${CW}px}
 .mc.fn{border:2px solid goldenrod}
 .slot{height:${S}px;display:flex;align-items:center;padding:0 5px;gap:3px;font-size:9px}
@@ -607,7 +612,7 @@ export default function BracketTab({ battle, crews }) {
 .pts{font-size:8px;color:#999;font-weight:400}.stk{font-size:8px;font-weight:800;color:#777;min-width:20px}
 .ck{color:#2e7d32;font-weight:900}.dv{height:1px;background:#e0e0e0}
 .ch{position:absolute;height:1px;background:#999}.cv{position:absolute;width:1px;background:#999}
-@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style>
+@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}.bracket-print{page-break-inside:avoid;break-inside:avoid}}</style>
 </head><body>
 <div style="text-align:center;margin-bottom:8px"><div style="font-size:14px;font-weight:900;text-transform:uppercase">${battle.name}</div>
 <div style="font-size:9px;color:#777">TOP ${topSize} — ${new Date().toLocaleDateString('fr-FR')}</div></div>
