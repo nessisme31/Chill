@@ -33,6 +33,15 @@ body {
 .page { max-width: 960px; margin: 0 auto; padding: 24px 16px; }
 .page-sm { max-width: 560px; margin: 0 auto; padding: 40px 16px; }
 .page-center { display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 16px; }
+.admin-app-shell { min-height: 100vh; }
+.admin-connection-bar { position: sticky; top: 0; z-index: 1000; min-height: 32px; display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 6px 16px; background: rgba(8,8,8,.96); border-bottom: 1px solid var(--border); color: var(--text2); font-size: 11px; }
+.admin-connection-dot { width: 8px; height: 8px; flex: 0 0 8px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 8px currentColor; }
+.admin-connection-connected { border-bottom-color: #166534; }
+.admin-connection-connected .admin-connection-dot { background: var(--green); }
+.admin-connection-reconnecting { border-bottom-color: #8a6500; }
+.admin-connection-offline { border-bottom-color: #7f1d1d; color: #fca5a5; }
+.admin-connection-offline .admin-connection-dot { background: #ef4444; }
+@media (max-width: 640px) { .admin-connection-bar { justify-content: center; font-size: 10px; padding: 5px 8px; } }
 
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .inscription-admin-layout {
