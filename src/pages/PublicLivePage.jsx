@@ -147,7 +147,7 @@ function useStageScale(width, height) {
 const PUBLIC_BRACKET_STYLE = `
   .live-viewport{width:100vw;height:100vh;overflow:hidden;background:#000;display:flex;align-items:center;justify-content:center}
   .live-bracket-stage{width:1600px;height:900px;padding:0;overflow:hidden;background:#000;background-size:cover;background-position:center;flex:0 0 auto;transform-origin:center center}
-  .public-bracket-canvas{position:relative;width:1600px;height:900px;overflow:hidden;background:#000}
+  .public-bracket-canvas{position:relative;width:1600px;height:900px;overflow:hidden;background:transparent}
   .public-bracket-match{position:absolute;width:184px;height:84px;display:flex;flex-direction:column;gap:4px}
   .public-bracket-team{width:184px;height:40px;flex:0 0 40px;display:flex;align-items:center;padding:0 14px;border-radius:8px;background:#fff;color:#090909;font-size:25px;font-weight:900;line-height:.95;letter-spacing:.01em;text-transform:uppercase;white-space:normal;overflow:hidden;direction:ltr}
   .public-bracket-final .public-bracket-team{flex:0 0 184px}
