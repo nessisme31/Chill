@@ -35,7 +35,7 @@ body { background: #000; color: #fff; font-family: Arial, Helvetica, sans-serif;
 .circle-current-team small { flex: 0 0 auto; font-size: clamp(10px, .8vw, 16px); font-weight: 900; opacity: .65; }
 .circle-current-team strong { min-width: 0; font-size: clamp(18px, 2.1vw, 40px); font-weight: 900; text-transform: uppercase; overflow-wrap: anywhere; word-break: break-word; }
 .circle-follow-title { margin: 2.2vh 0 1vh; }
-.circle-follow-list { display: flex; flex-direction: column; gap: .8vh; overflow: hidden; }
+.circle-follow-list { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: .8vh; overflow: hidden; }
 .circle-follow { display: grid; align-items: center; gap: .45vw; min-height: clamp(28px, 4vh, 48px); padding: .7vh .7vw; text-align: center; font-weight: 800; text-transform: uppercase; overflow: hidden; }
 .circle-a .circle-follow { background: #fff; color: #000; }
 .circle-b .circle-follow { background: #e60000; color: #fff; }
