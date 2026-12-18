@@ -365,30 +365,99 @@ export default function PublicLivePage({ battleId }) {
   const [slots, setSlots] = useState([])
   const [loading, setLoading] = useState(true)
 
-  const load = async () => {
-    const [{ data: battleData }, { data: crewData }, { data: slotData }] = await Promise.all([
-      supabase.from('battles').select('*').eq('id', battleId).single(),
-      supabase.from('crews').select('*').eq('battle_id', battleId).order('created_at'),
-      supabase.from('bracket_slots').select('*').eq('battle_id', battleId).order('round').order('match_number').order('position'),
-    ])
-    setBattle(battleData || null)
-    setCrews(crewData || [])
-    setSlots(slotData || [])
-    setLoading(false)
-  }
-
   useEffect(() => {
-    load()
-    const channel = supabase.channel(`public-live-${battleId}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'battles', filter: `id=eq.${battleId}` }, load)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'crews', filter: `battle_id=eq.${battleId}` }, load)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'bracket_slots', filter: `battle_id=eq.${battleId}` }, load)
-      .subscribe()
-    return () => { supabase.removeChannel(channel) }
+    let active = true
+    let channel = null
+    let pollTimer = null
+    let reconnectTimer = null
+    let requestInFlight = false
+
+    const load = async () => {
+      if (!active || requestInFlight) return
+      requestInFlight = true
+
+      try {
+        const results = await Promise.all([
+          supabase.from('battles').select('*').eq('id', battleId).single(),
+          supabase.from('crews').select('*').eq('battle_id', battleId).order('created_at'),
+          supabase.from('bracket_slots').select('*').eq('battle_id', battleId).order('round').order('match_number').order('position'),
+        ])
+        if (!active) return
+
+        const firstError = results.find(result => result.error)?.error
+        if (firstError) throw firstError
+
+        const [battleResult, crewsResult, slotsResult] = results
+        // Ne remplacer l’affichage que lorsque les trois requêtes ont réussi.
+        // En cas de panne réseau, le dernier snapshot correct reste visible.
+        setBattle(battleResult.data || null)
+        setCrews(crewsResult.data || [])
+        setSlots(slotsResult.data || [])
+      } catch (error) {
+        if (!active) return
+        console.warn('Synchronisation de la page OBS impossible', error)
+      } finally {
+        if (active) {
+          setLoading(false)
+          requestInFlight = false
+        }
+      }
+    }
+
+    const scheduleReconnect = () => {
+      if (!active || reconnectTimer) return
+      reconnectTimer = window.setTimeout(() => {
+        reconnectTimer = null
+        subscribe()
+        void load()
+      }, 2500)
+    }
+
+    const subscribe = () => {
+      if (!active) return
+      if (channel) supabase.removeChannel(channel)
+      channel = supabase.channel(`public-live-${battleId}-${Date.now()}`)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'battles', filter: `id=eq.${battleId}` }, () => { void load() })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'crews', filter: `battle_id=eq.${battleId}` }, () => { void load() })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'bracket_slots', filter: `battle_id=eq.${battleId}` }, () => { void load() })
+        .subscribe(status => {
+          if (!active) return
+          if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+            scheduleReconnect()
+          }
+        })
+    }
+
+    const handleOnline = () => {
+      subscribe()
+      void load()
+    }
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        subscribe()
+        void load()
+      }
+    }
+
+    void load()
+    subscribe()
+    pollTimer = window.setInterval(() => { void load() }, 5000)
+    window.addEventListener('online', handleOnline)
+    document.addEventListener('visibilitychange', handleVisibility)
+
+    return () => {
+      active = false
+      if (pollTimer) window.clearInterval(pollTimer)
+      if (reconnectTimer) window.clearTimeout(reconnectTimer)
+      window.removeEventListener('online', handleOnline)
+      document.removeEventListener('visibilitychange', handleVisibility)
+      if (channel) supabase.removeChannel(channel)
+    }
   }, [battleId])
 
-  if (loading) return <div className="live-empty">Chargement…</div>
-  if (!battle) return <div className="live-empty">Battle introuvable</div>
+  if (loading && !battle) return <div className="live-empty">Chargement…</div>
+  if (!battle) return <div className="live-empty">Battle introuvable ou connexion indisponible</div>
   if (battle.display_mode === 'bracket') return <PublicBracket battle={battle} slots={slots} />
   if (battle.display_mode === 'circles') return <PublicCircles crews={crews} payload={battle.display_payload || {}} qualificationOrder={battle.qualification_order || {}} />
   return <div className="live-empty" />
