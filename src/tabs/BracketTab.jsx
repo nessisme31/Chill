@@ -556,10 +556,9 @@ export default function BracketTab({ battle, crews }) {
     const row = (t, w, l) => {
       if (!t) return `<div class="slot"><span class="nm" style="color:#aaa">—</span></div>`
       const name = String(t.name || '')
-      const hasPoints = t.total != null
-      const availableWidth = CW - 10 - 20 - (hasPoints ? 27 : 0)
+      const availableWidth = CW - 10 - 20
       const nameSize = Math.max(4.5, Math.min(9, availableWidth / Math.max(name.length * 0.56, 1)))
-      return `<div class="slot${w?' win':l?' los':''}"><span class="stk">${t.sticker||''}</span><span class="nm" style="font-size:${nameSize.toFixed(1)}px">${name}</span>${hasPoints?`<span class="pts">${t.total}p</span>`:''}${w?'<span class="ck">✓</span>':''}</div>`
+      return `<div class="slot${w?' win':l?' los':''}"><span class="stk">${t.sticker||''}</span><span class="nm" style="font-size:${nameSize.toFixed(1)}px">${name}</span>${w?'<span class="ck">✓</span>':''}</div>`
     }
     const card = (r, m, s, f=false) => {
       const mm = bracket[r]?.[m]; if(!mm) return ''
@@ -609,7 +608,7 @@ export default function BracketTab({ battle, crews }) {
 .slot{height:${S}px;display:flex;align-items:center;padding:0 5px;gap:3px;font-size:9px}
 .slot.win{background:#e8f5e9}.slot.los{opacity:.8;text-decoration:none}
 .nm{flex:1;min-width:0;font-weight:700;overflow:visible;white-space:nowrap;text-overflow:clip;text-transform:uppercase}
-.pts{font-size:8px;color:#999;font-weight:400}.stk{font-size:8px;font-weight:800;color:#777;min-width:20px}
+.stk{font-size:8px;font-weight:800;color:#777;min-width:20px}
 .ck{color:#2e7d32;font-weight:900}.dv{height:1px;background:#e0e0e0}
 .ch{position:absolute;height:1px;background:#999}.cv{position:absolute;width:1px;background:#999}
 @media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}.bracket-print{page-break-inside:avoid;break-inside:avoid}}</style>
