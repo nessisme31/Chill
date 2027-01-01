@@ -655,133 +655,104 @@ export default function Top16Tab({ battle, judges, crews }) {
               <span className="muted">{guestCount + autoQualified.length} / {topSize} confirmés</span>
             </div>
 
-            {/* Guests */}
-            {guests.map((g, i) => (
-              <div key={g.id} style={{
-                display: 'flex', alignItems: 'center',
-                padding: '11px 8px', marginBottom: 4, borderRadius: 4,
-                background: 'linear-gradient(90deg, #2d1a00 0%, transparent 100%)',
-                borderBottom: '1px solid var(--border)',
-              }}>
-                <div style={{ fontWeight: 900, fontSize: 18, color: 'var(--gold)', width: 36, textAlign: 'center' }}>#{i + 1}</div>
-                <span style={{ fontSize: 16, marginRight: 8 }}>⭐</span>
-                <span style={{ fontSize: 18, marginRight: 8 }}>{flagEmoji(g.country_code || 'FR')}</span>
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontWeight: 700, fontSize: 14, color: 'var(--gold)', textTransform: 'uppercase' }}>
-                    {g.name} <span style={{ fontSize: 11, fontWeight: 400, opacity: .8 }}>GUEST</span>
-                  </div>
-                  {(g.member1 || g.member2) && (
-                    <div className="caption" style={{ textTransform: 'lowercase' }}>
-                      {g.member1}{g.member1 && g.member2 ? ' & ' : ''}{g.member2}
-                    </div>
+            <div style={{ overflowX: 'auto' }}>
+              <table className="tbl ranking-table" style={{ minWidth: 720, tableLayout: 'fixed' }}>
+                <colgroup>
+                  <col style={{ width: 76 }} />
+                  <col style={{ width: 92 }} />
+                  <col style={{ width: '28%' }} />
+                  <col style={{ width: '38%' }} />
+                  <col style={{ width: 110 }} />
+                </colgroup>
+                <thead>
+                  <tr>
+                    <th style={{ textAlign: 'center' }}>Place</th>
+                    <th>Sticker</th>
+                    <th>Nom du crew</th>
+                    <th>Nom des danseurs</th>
+                    <th style={{ textAlign: 'right' }}>Points</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {guests.map((g, i) => (
+                    <tr key={`guest-${g.id}`} style={{ background: 'linear-gradient(90deg, #2d1a00 0%, transparent 100%)' }}>
+                      <td style={{ textAlign: 'center', fontWeight: 900, color: 'var(--gold)', fontSize: 17 }}>#{i + 1}</td>
+                      <td style={{ color: 'var(--gold)', fontSize: 18 }}>⭐</td>
+                      <td style={{ color: 'var(--gold)', fontWeight: 800, textTransform: 'uppercase' }}>
+                        <div>{flagEmoji(g.country_code || 'FR')} {g.name} <span style={{ fontSize: 10, fontWeight: 500 }}>GUEST</span></div>
+                        <button className="btn btn-ghost btn-sm" onClick={() => removeGuest(g.id)} style={{ marginTop: 5 }}>Supprimer</button>
+                      </td>
+                      <td className="caption" style={{ textTransform: 'lowercase' }}>{[g.member1, g.member2].filter(Boolean).join(' & ') || '—'}</td>
+                      <td style={{ textAlign: 'right', color: 'var(--gold)', fontWeight: 800 }}>Guest</td>
+                    </tr>
+                  ))}
+
+                  {autoQualified.map((c, i) => (
+                    <tr key={c.id}>
+                      <td style={{ textAlign: 'center', fontWeight: 900, fontSize: 17 }}>#{guestCount + i + 1}</td>
+                      <td><span className={c.cypher === 'A' ? 'sticker-a' : 'sticker-b'}>{c.sticker}</span></td>
+                      <td style={{ fontWeight: 800, textTransform: 'uppercase' }}>{crewDisplay(c)}</td>
+                      <td className="caption" style={{ textTransform: 'lowercase' }}>{[c.member1, c.member2].filter(Boolean).join(' & ') || '—'}</td>
+                      <td style={{ textAlign: 'right', fontWeight: 800 }}>{c.total} pts</td>
+                    </tr>
+                  ))}
+
+                  {waitingList.length > 0 && spotsForWaiting > 0 && (
+                    <tr>
+                      <td colSpan={5} style={{ padding: '12px 10px', background: '#1a1200', color: 'var(--gold)', borderTop: '1px solid var(--gold-dim)', borderBottom: '1px solid var(--gold-dim)' }}>
+                        <strong>⏳ Liste d’attente</strong>
+                        <span style={{ marginLeft: 10, color: 'var(--text3)', fontSize: 12 }}>
+                          Égalité au rang {guestCount + autoQualified.length + 1}, {spotsForWaiting} place(s) disponible(s) sur {waitingList.length}
+                        </span>
+                      </td>
+                    </tr>
                   )}
-                </div>
-                <button className="btn btn-ghost btn-sm" onClick={() => removeGuest(g.id)}>✕</button>
-              </div>
-            ))}
 
-            {/* Auto-qualifiés */}
-            {autoQualified.map((c, i) => (
-              <div key={c.id} style={{
-                display: 'flex', alignItems: 'center',
-                padding: '11px 0', borderBottom: '1px solid var(--border)',
-              }}>
-                <div style={{ fontWeight: 900, fontSize: 18, color: 'var(--text2)', width: 36, textAlign: 'center' }}>
-                  #{guestCount + i + 1}
-                </div>
-                <span className={c.cypher === 'A' ? 'sticker-a' : 'sticker-b'} style={{ marginRight: 4 }}>{c.sticker}</span>
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontWeight: 700, fontSize: 14, textTransform: 'uppercase' }}>{crewDisplay(c)}</div>
-                  <div className="caption" style={{ textTransform: 'lowercase' }}>{c.member1} &amp; {c.member2}</div>
-                </div>
-                <span className="badge-score">{c.total} pts</span>
-              </div>
-            ))}
-
-            {/* Liste d'attente */}
-            {waitingList.length > 0 && spotsForWaiting > 0 && (
-              <>
-                <div style={{
-                  margin: '16px 0 10px', padding: '10px 14px',
-                  background: '#1a1200', border: '1px solid var(--gold-dim)', borderRadius: 6,
-                }}>
-                  <div style={{ fontSize: 12, color: 'var(--gold)', fontWeight: 700, marginBottom: 2 }}>
-                    ⏳ Liste d'attente — Égalité au rang {guestCount + autoQualified.length + 1}
-                  </div>
-                  <div style={{ fontSize: 12, color: 'var(--text3)' }}>
-                    {spotsForWaiting} place(s) disponible(s) sur {waitingList.length} équipes à égalité
-                  </div>
-                </div>
-
-                {waitingList.map(c => {
-                  const isSelected = selectedWaiting.has(c.id)
-                  const isDisabled = !isSelected && selectedWaiting.size >= spotsForWaiting
-                  return (
-                    <div
-                      key={c.id}
-                      onClick={() => !isDisabled && toggleWaiting(c.id)}
-                      style={{
-                        display: 'flex', alignItems: 'center',
-                        padding: '11px 10px', marginBottom: 6, borderRadius: 6,
-                        cursor: isDisabled ? 'not-allowed' : 'pointer',
-                        border: `1px solid ${isSelected ? 'var(--green-dim)' : 'var(--gold-dim)'}`,
-                        background: isSelected ? '#0d2d14' : isDisabled ? 'transparent' : 'rgba(255,160,0,0.04)',
-                        opacity: isDisabled ? 0.45 : 1,
-                        transition: 'all 0.15s',
-                      }}
-                    >
-                      <span className={c.cypher === 'A' ? 'sticker-a' : 'sticker-b'} style={{ marginRight: 4 }}>{c.sticker}</span>
-                      <div style={{ flex: 1 }}>
-                        <div style={{
-                          fontWeight: 700, fontSize: 14, textTransform: 'uppercase',
-                          color: isSelected ? 'var(--green)' : 'var(--gold)',
-                        }}>
+                  {waitingList.map(c => {
+                    const isSelected = selectedWaiting.has(c.id)
+                    const isDisabled = !isSelected && selectedWaiting.size >= spotsForWaiting
+                    return (
+                      <tr
+                        key={c.id}
+                        onClick={() => !isDisabled && toggleWaiting(c.id)}
+                        style={{
+                          cursor: isDisabled ? 'not-allowed' : 'pointer',
+                          background: isSelected ? '#0d2d14' : 'rgba(255,160,0,0.04)',
+                          opacity: isDisabled ? 0.45 : 1,
+                        }}
+                      >
+                        <td style={{ textAlign: 'center', fontWeight: 900, color: isSelected ? 'var(--green)' : 'var(--gold)' }}>#{guestCount + autoQualified.length + 1}</td>
+                        <td><span className={c.cypher === 'A' ? 'sticker-a' : 'sticker-b'}>{c.sticker}</span></td>
+                        <td style={{ fontWeight: 800, color: isSelected ? 'var(--green)' : 'var(--gold)', textTransform: 'uppercase' }}>
                           {crewDisplay(c)}
-                          {isSelected
-                            ? <span style={{ marginLeft: 8, fontSize: 11, fontWeight: 400 }}>✓ sélectionné</span>
-                            : <span style={{ marginLeft: 8, fontSize: 11, fontWeight: 400, opacity: .6 }}>cliquer pour sélectionner</span>
-                          }
-                        </div>
-                        <div className="caption" style={{ textTransform: 'lowercase' }}>{c.member1} &amp; {c.member2}</div>
-                      </div>
-                      <span className="badge-score">{c.total} pts</span>
-                    </div>
-                  )
-                })}
-              </>
-            )}
+                          <span style={{ display: 'block', fontSize: 10, fontWeight: 500, textTransform: 'none' }}>{isSelected ? '✓ sélectionné' : 'cliquer pour sélectionner'}</span>
+                        </td>
+                        <td className="caption" style={{ textTransform: 'lowercase' }}>{[c.member1, c.member2].filter(Boolean).join(' & ') || '—'}</td>
+                        <td style={{ textAlign: 'right', fontWeight: 800 }}>{c.total} pts</td>
+                      </tr>
+                    )
+                  })}
 
-            {/* Classement complet — équipes hors TOP */}
-            {eliminatedCrews.length > 0 && (
-              <>
-                <div style={{
-                  margin: '20px 0 10px',
-                  paddingTop: 16,
-                  borderTop: '1px solid var(--border2)',
-                  fontSize: 11, fontWeight: 600, color: 'var(--text3)',
-                  textTransform: 'uppercase', letterSpacing: '1px',
-                }}>
-                  Hors TOP {topSize}
-                </div>
-                {eliminatedCrews.map((c, i) => (
-                  <div key={c.id} style={{
-                    display: 'flex', alignItems: 'center',
-                    padding: '9px 0', borderBottom: '1px solid var(--border)',
-                    opacity: 0.35,
-                  }}>
-                    <div style={{ fontWeight: 700, fontSize: 16, color: 'var(--text3)', width: 36, flexShrink: 0, textAlign: 'center' }}>
-                      #{guestCount + autoQualified.length + waitingList.length + i + 1}
-                    </div>
-                    <span className={c.cypher === 'A' ? 'sticker-a' : 'sticker-b'} style={{ marginRight: 4 }}>{c.sticker}</span>
-                    <div style={{ flex: 1 }}>
-                      <div style={{ fontWeight: 600, fontSize: 13, textTransform: 'uppercase', color: 'var(--text3)' }}>{crewDisplay(c)}</div>
-                      <div className="caption" style={{ textTransform: 'lowercase' }}>{c.member1} &amp; {c.member2}</div>
-                    </div>
-                    <span style={{ fontSize: 12, color: 'var(--text3)', fontWeight: 600 }}>{c.total} pts</span>
-                  </div>
-                ))}
-              </>
-            )}
+                  {eliminatedCrews.length > 0 && (
+                    <tr>
+                      <td colSpan={5} style={{ padding: '14px 10px 8px', borderTop: '1px solid var(--border2)', color: 'var(--text3)', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1 }}>
+                        Hors TOP {topSize}
+                      </td>
+                    </tr>
+                  )}
+
+                  {eliminatedCrews.map((c, i) => (
+                    <tr key={c.id} style={{ opacity: 0.9 }}>
+                      <td style={{ textAlign: 'center', fontWeight: 700, color: 'var(--text3)' }}>#{guestCount + autoQualified.length + waitingList.length + i + 1}</td>
+                      <td><span className={c.cypher === 'A' ? 'sticker-a' : 'sticker-b'}>{c.sticker}</span></td>
+                      <td style={{ fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase' }}>{crewDisplay(c)}</td>
+                      <td className="caption" style={{ textTransform: 'lowercase' }}>{[c.member1, c.member2].filter(Boolean).join(' & ') || '—'}</td>
+                      <td style={{ textAlign: 'right', color: 'var(--text3)', fontWeight: 700 }}>{c.total} pts</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       )}
