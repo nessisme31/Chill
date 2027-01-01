@@ -331,7 +331,10 @@ export default function BracketTab({ battle, crews }) {
     for (let i = 0; i < matches.length; i += 2) {
       if (matches[i + 1] == null) blocks.push(renderMatch(round, matches[i], side))
       else blocks.push(renderPair(round, matches[i], matches[i + 1], side, gap))
-      if (i + 2 < matches.length) blocks.push(<div key={`gap-${round}-${side}-${i}`} style={{ height: GB }} />)
+      // L'espace entre deux groupes doit reprendre l'écart de la manche.
+      // Avec GB fixe, les groupes du bas remontaient progressivement et ne
+      // restaient plus alignés avec les matchs de la colonne précédente.
+      if (i + 2 < matches.length) blocks.push(<div key={`gap-${round}-${side}-${i}`} style={{ height: gap }} />)
     }
     return (
       <div key={`${side}-${round}`} style={{ width: COL, flexShrink: 0, paddingLeft: CONN, paddingRight: CONN, paddingTop: roundPadding(round) }}>
@@ -585,7 +588,7 @@ export default function BracketTab({ battle, crews }) {
       for (let i = 0; i < matches.length; i += 2) {
         if (matches[i + 1] == null) blocks.push(card(round, matches[i], side))
         else blocks.push(pair(round, matches[i], matches[i + 1], side, gap))
-        if (i + 2 < matches.length) blocks.push(`<div style="height:${G1}px"></div>`)
+      if (i + 2 < matches.length) blocks.push(`<div style="height:${gap}px"></div>`)
       }
       return `<div style="width:${CP}px;flex-shrink:0;padding:${printPadding(round)}px ${CN}px 0">${blocks.join('')}</div>`
     }
