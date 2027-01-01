@@ -18,8 +18,8 @@ const publicAppBaseUrl = () => {
 }
 
 // ── Constantes bracket flat (style référence)
-const TH   = 22    // hauteur d'une boîte équipe
-const TW   = 88    // largeur d'une boîte équipe
+const TH   = 30    // hauteur uniforme d'une boîte équipe
+const TW   = 120   // largeur uniforme d'une boîte équipe
 const GI   = 5     // espace entre team1 et team2 dans le même match
 const GB   = 10    // espace entre deux matchs dans un pair
 const ARM  = 8     // bras horizontal (boîte → vertical bracket)
@@ -373,6 +373,15 @@ export default function BracketTab({ battle, crews }) {
   useEffect(() => () => displayChannelRef.current?.close(), [])
 
   // ─── Rendu d'une boîte équipe individuelle ───────────────────────────────────
+  const teamRank = (team) => {
+    if (!team) return null
+    const index = top16.findIndex(entry => (
+      entry.id === team.id ||
+      (team.isGuest && entry.isGuest && entry.name === team.name)
+    ))
+    return index >= 0 ? index + 1 : null
+  }
+
   const renderTeamBox = (round, match, slotKey, side) => {
     const m = bracket?.[round]?.[match] || { team1: null, team2: null, winner: null }
     const team = m[slotKey]
@@ -381,6 +390,9 @@ export default function BracketTab({ battle, crews }) {
     const isR1     = round === 1
     const canPlace   = !bracketLocked && round === 1
     const canDeclare = bracketLocked && !m.winner && m.team1 && m.team2
+    const rank = teamRank(team)
+    const availableNameWidth = TW - 5 - 4 - (rank ? 24 : 0) - (isWinner ? 12 : 0)
+    const nameFontSize = Math.max(4.5, Math.min(10, availableNameWidth / Math.max(String(team?.name || '').length * 0.56, 1)))
 
     return (
       <div
@@ -412,23 +424,15 @@ export default function BracketTab({ battle, crews }) {
             }}
           >×</button>
         )}
-        {team?.sticker && (
-          <span style={{ fontSize: 7, fontWeight: 800, flexShrink: 0, color: team.cypher === 'A' ? '#666' : '#cc0000' }}>
-            {team.sticker}
-          </span>
-        )}
-        {team?.isGuest && <span style={{ fontSize: 8, color: 'var(--gold)', flexShrink: 0 }}>⭐</span>}
+        {team && <span style={{ width: 22, flexShrink: 0, fontSize: 8, fontWeight: 900, color: team.isGuest ? 'var(--gold)' : '#999' }}>{rank ? `#${rank}` : '—'}</span>}
         <span style={{
-          flex: 1, fontSize: 9, fontWeight: team ? 700 : 400,
+          flex: 1, minWidth: 0, fontSize: team ? nameFontSize : 9, fontWeight: team ? 700 : 400,
           textTransform: team ? 'uppercase' : 'none',
           color: isWinner ? '#6aff6a' : team ? '#d0d0d0' : '#444',
-          overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis',
+          overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'clip',
         }}>
           {team ? team.name : (canPlace ? '+ Placer' : '—')}
         </span>
-        {team?.total != null && (
-          <span style={{ fontSize: 7, color: '#505050', flexShrink: 0 }}>{team.total}p</span>
-        )}
         {isWinner && <span style={{ fontSize: 8, color: '#6aff6a', flexShrink: 0, marginLeft: 2 }}>✓</span>}
       </div>
     )
@@ -556,12 +560,21 @@ export default function BracketTab({ battle, crews }) {
     const S = 30, M = 61, G1 = 8, G2 = 77
     const PT2 = Math.round((M + G1) / 2), PT3 = Math.round(PT2 + (M + G2) / 2)
     const CW = 145, CN = 10, CP = CW + CN * 2
+    const rankOfTeam = (team) => {
+      if (!team) return null
+      const index = top16.findIndex(entry => (
+        entry.id === team.id ||
+        (team.isGuest && entry.isGuest && entry.name === team.name)
+      ))
+      return index >= 0 ? index + 1 : null
+    }
     const row = (t, w, l) => {
       if (!t) return `<div class="slot"><span class="nm" style="color:#aaa">—</span></div>`
       const name = String(t.name || '')
-      const availableWidth = CW - 10 - 20
+      const rank = rankOfTeam(t)
+      const availableWidth = CW - 10 - 20 - (rank ? 22 : 0)
       const nameSize = Math.max(4.5, Math.min(9, availableWidth / Math.max(name.length * 0.56, 1)))
-      return `<div class="slot${w?' win':l?' los':''}"><span class="stk">${t.sticker||''}</span><span class="nm" style="font-size:${nameSize.toFixed(1)}px">${name}</span>${w?'<span class="ck">✓</span>':''}</div>`
+      return `<div class="slot${w?' win':l?' los':''}"><span class="rk">${rank ? `#${rank}` : '—'}</span><span class="nm" style="font-size:${nameSize.toFixed(1)}px">${name}</span>${w?'<span class="ck">✓</span>':''}</div>`
     }
     const card = (r, m, s, f=false) => {
       const mm = bracket[r]?.[m]; if(!mm) return ''
@@ -611,7 +624,7 @@ export default function BracketTab({ battle, crews }) {
 .slot{height:${S}px;display:flex;align-items:center;padding:0 5px;gap:3px;font-size:9px}
 .slot.win{background:#e8f5e9}.slot.los{opacity:.8;text-decoration:none}
 .nm{flex:1;min-width:0;font-weight:700;overflow:visible;white-space:nowrap;text-overflow:clip;text-transform:uppercase}
-.stk{font-size:8px;font-weight:800;color:#777;min-width:20px}
+.rk{font-size:8px;font-weight:900;color:#777;min-width:22px}
 .ck{color:#2e7d32;font-weight:900}.dv{height:1px;background:#e0e0e0}
 .ch{position:absolute;height:1px;background:#999}.cv{position:absolute;width:1px;background:#999}
 @media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}.bracket-print{page-break-inside:avoid;break-inside:avoid}}</style>
