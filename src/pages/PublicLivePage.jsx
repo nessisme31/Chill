@@ -102,8 +102,22 @@ function roundLabel(size, round) {
   return `1/${entrants / 2} finale`
 }
 
+function bracketSeedPairs(size) {
+  if (size === 32) return [
+    [1, 32], [16, 17], [9, 24], [8, 25],
+    [5, 28], [12, 21], [13, 20], [4, 29],
+    [2, 31], [15, 18], [10, 23], [7, 26],
+    [6, 27], [11, 22], [14, 19], [3, 30],
+  ]
+  return [
+    [1, 16], [8, 9], [5, 12], [4, 13],
+    [2, 15], [7, 10], [6, 11], [3, 14],
+  ]
+}
+
 function buildBracket(size, slots) {
   const finalRound = Math.log2(size)
+  const seedPairs = bracketSeedPairs(size)
   const bracket = {}
   for (let round = 1; round <= finalRound; round++) {
     bracket[round] = {}
@@ -114,11 +128,13 @@ function buildBracket(size, slots) {
   for (const slot of slots || []) {
     if (!bracket[slot.round]?.[slot.match_number]) continue
     const key = slot.position === 1 ? 'team1' : 'team2'
+    const seed = slot.round === 1 ? seedPairs[slot.match_number - 1]?.[slot.position - 1] : null
     bracket[slot.round][slot.match_number][key] = {
       id: slot.crew_id || `guest-${slot.id}`,
       name: slot.team_name,
       sticker: slot.sticker,
       isGuest: slot.is_guest,
+      seed,
     }
     if (slot.is_winner) bracket[slot.round][slot.match_number].winner = key
   }
@@ -149,12 +165,13 @@ const PUBLIC_BRACKET_STYLE = `
   .live-bracket-stage{width:1600px;height:900px;padding:0;overflow:hidden;background:#000;background-size:cover;background-position:center;flex:0 0 auto;transform-origin:center center}
   .public-bracket-canvas{position:relative;width:1600px;height:900px;overflow:hidden;background:transparent}
   .public-bracket-match{position:absolute;width:184px;height:84px;display:flex;flex-direction:column;gap:4px}
-  .public-bracket-team{width:184px;height:40px;flex:0 0 40px;display:flex;align-items:center;padding:0 14px;border-radius:8px;background:#fff;color:#090909;font-size:25px;font-weight:900;line-height:.95;letter-spacing:.01em;text-transform:uppercase;white-space:normal;overflow:hidden;direction:ltr}
+  .public-bracket-team{width:184px;height:40px;flex:0 0 40px;display:flex;align-items:center;padding:0 14px;gap:7px;border-radius:8px;background:#fff;color:#090909;font-size:25px;font-weight:900;line-height:.95;letter-spacing:.01em;text-transform:uppercase;white-space:normal;overflow:hidden;direction:ltr}
   .public-bracket-final .public-bracket-team{flex:0 0 184px}
   .public-bracket-team.align-left{justify-content:flex-start;text-align:left}
   .public-bracket-team.align-right{justify-content:flex-end;text-align:right}
   .public-bracket-label{display:block;min-width:0;max-width:100%;overflow:visible;text-overflow:clip;white-space:nowrap;line-height:.95}
   .public-bracket-label.multiline{white-space:normal;overflow-wrap:anywhere;word-break:break-word;text-overflow:clip;line-height:.9;text-align:inherit}
+  .public-bracket-rank{flex:0 0 28px;font-size:13px;line-height:1;font-weight:900;color:#777;white-space:nowrap}
   .public-bracket-team.winner{opacity:1}
   .public-bracket-team.loser{opacity:.3}
   .public-bracket-final{position:absolute;left:596px;width:413px;height:40px;display:flex;gap:45px}
@@ -167,9 +184,11 @@ function TeamCard({ team, winner, loser, side = 'left', fontSize }) {
   const label = team ? teamName(team) : '?'
   // Keep a small safety margin inside the 184px card. Short names keep the
   // global size, while only names that need it are reduced individually.
-  const fitted = fitBracketLabel(label, Number(fontSize) || 25, 136)
+  const rank = team?.seed ? `#${team.seed}` : ''
+  const fitted = fitBracketLabel(label, Number(fontSize) || 25, rank ? 108 : 136)
   return (
     <div className={`public-bracket-team ${side === 'right' ? 'align-right' : 'align-left'} ${winner ? 'winner' : ''} ${loser ? 'loser' : ''}`}>
+      {rank && <span className="public-bracket-rank">{rank}</span>}
       <span className={`public-bracket-label ${fitted.multiline ? 'multiline' : ''}`} style={{ fontSize: `${fitted.fontSize}px` }}>{label}</span>
     </div>
   )
