@@ -334,7 +334,12 @@ export default function Top16Tab({ battle, judges, crews }) {
       `
     }
 
-    const rows = allRanking.map(renderRow).join('')
+    const rows = allRanking.map((team, index) => {
+      const separator = index === topSize && index < allRanking.length
+        ? `<tr class="ranking-separator"><td colspan="5">Hors TOP ${topSize}</td></tr>`
+        : ''
+      return separator + renderRow(team, index)
+    }).join('')
     const w = window.open('', '_blank', 'width=900,height=1200')
     if (!w) {
       alert('Autorisez les popups pour imprimer le classement')
@@ -364,6 +369,7 @@ export default function Top16Tab({ battle, judges, crews }) {
         .result{width:15%;text-align:right;white-space:nowrap;color:#555}
         tr.qualified{font-weight:900;background:#f3f3f3}
         tr.qualified .rank,tr.qualified .crew-name,tr.qualified .dancers,tr.qualified .result{font-weight:900;color:#111}
+        tr.ranking-separator td{padding:8px;background:#e9e9e9;border-top:2px solid #111;border-bottom:2px solid #111;font-size:10px;font-weight:900;text-transform:uppercase;letter-spacing:1px;color:#111}
         .footer{margin-top:10px;padding-top:6px;border-top:1px solid #bbb;font-size:9px;color:#666;text-align:center}
         @media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
       </style>
@@ -682,7 +688,7 @@ export default function Top16Tab({ battle, judges, crews }) {
                         <div>{flagEmoji(g.country_code || 'FR')} {g.name} <span style={{ fontSize: 10, fontWeight: 500 }}>GUEST</span></div>
                         <button className="btn btn-ghost btn-sm" onClick={() => removeGuest(g.id)} style={{ marginTop: 5 }}>Supprimer</button>
                       </td>
-                      <td className="caption" style={{ textTransform: 'lowercase' }}>{[g.member1, g.member2].filter(Boolean).join(' & ') || '—'}</td>
+                      <td className="caption" style={{ textTransform: 'lowercase', color: 'var(--text)', opacity: 1 }}>{[g.member1, g.member2].filter(Boolean).join(' & ') || '—'}</td>
                       <td style={{ textAlign: 'right', color: 'var(--gold)', fontWeight: 800 }}>Guest</td>
                     </tr>
                   ))}
@@ -692,7 +698,7 @@ export default function Top16Tab({ battle, judges, crews }) {
                       <td style={{ textAlign: 'center', fontWeight: 900, fontSize: 17 }}>#{guestCount + i + 1}</td>
                       <td><span className={c.cypher === 'A' ? 'sticker-a' : 'sticker-b'}>{c.sticker}</span></td>
                       <td style={{ fontWeight: 800, textTransform: 'uppercase' }}>{crewDisplay(c)}</td>
-                      <td className="caption" style={{ textTransform: 'lowercase' }}>{[c.member1, c.member2].filter(Boolean).join(' & ') || '—'}</td>
+                      <td className="caption" style={{ textTransform: 'lowercase', color: 'var(--text)', opacity: 1 }}>{[c.member1, c.member2].filter(Boolean).join(' & ') || '—'}</td>
                       <td style={{ textAlign: 'right', fontWeight: 800 }}>{c.total} pts</td>
                     </tr>
                   ))}
@@ -727,7 +733,7 @@ export default function Top16Tab({ battle, judges, crews }) {
                           {crewDisplay(c)}
                           <span style={{ display: 'block', fontSize: 10, fontWeight: 500, textTransform: 'none' }}>{isSelected ? '✓ sélectionné' : 'cliquer pour sélectionner'}</span>
                         </td>
-                        <td className="caption" style={{ textTransform: 'lowercase' }}>{[c.member1, c.member2].filter(Boolean).join(' & ') || '—'}</td>
+                        <td className="caption" style={{ textTransform: 'lowercase', color: 'var(--text)', opacity: 1 }}>{[c.member1, c.member2].filter(Boolean).join(' & ') || '—'}</td>
                         <td style={{ textAlign: 'right', fontWeight: 800 }}>{c.total} pts</td>
                       </tr>
                     )
@@ -746,7 +752,7 @@ export default function Top16Tab({ battle, judges, crews }) {
                       <td style={{ textAlign: 'center', fontWeight: 700, color: 'var(--text3)' }}>#{guestCount + autoQualified.length + waitingList.length + i + 1}</td>
                       <td><span className={c.cypher === 'A' ? 'sticker-a' : 'sticker-b'}>{c.sticker}</span></td>
                       <td style={{ fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase' }}>{crewDisplay(c)}</td>
-                      <td className="caption" style={{ textTransform: 'lowercase' }}>{[c.member1, c.member2].filter(Boolean).join(' & ') || '—'}</td>
+                      <td className="caption" style={{ textTransform: 'lowercase', color: 'var(--text)', opacity: 1 }}>{[c.member1, c.member2].filter(Boolean).join(' & ') || '—'}</td>
                       <td style={{ textAlign: 'right', color: 'var(--text3)', fontWeight: 700 }}>{c.total} pts</td>
                     </tr>
                   ))}
