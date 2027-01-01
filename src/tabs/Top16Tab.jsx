@@ -118,6 +118,22 @@ export default function Top16Tab({ battle, judges, crews }) {
     (spotsForWaiting === 0 || selectedWaiting.size >= spotsForWaiting) &&
     finalTeams.length >= topSize
 
+  // Ordre de placement WDSF dans le bracket. L'ordre de classement reste
+  // inchangé, seuls les emplacements du premier tour sont organisés pour
+  // obtenir la répartition de l'exemple : 1/32, 16/17, 9/24, etc.
+  const bracketSeedPairs = (size) => {
+    if (size === 32) return [
+      [1, 32], [16, 17], [9, 24], [8, 25],
+      [5, 28], [12, 21], [13, 20], [4, 29],
+      [2, 31], [15, 18], [10, 23], [7, 26],
+      [6, 27], [11, 22], [14, 19], [3, 30],
+    ]
+    return [
+      [1, 16], [8, 9], [5, 12], [4, 13],
+      [2, 15], [7, 10], [6, 11], [3, 14],
+    ]
+  }
+
   // ── Notation (0–10 par demi-point)
   const scoreKey = (crewId, judgeId) => `${crewId}:${judgeId}`
 
@@ -382,11 +398,14 @@ export default function Top16Tab({ battle, judges, crews }) {
       setSending(false); return
     }
 
-    // Seeding : #1 vs #${topSize}, #2 vs #${topSize - 1}, etc.
+    // Seeding WDSF : la liste de classement est répartie dans les
+    // emplacements du bracket selon le modèle TOP16/TOP32 de référence.
     const inserts = []
-    for (let i = 0; i < topSize / 2; i++) {
-      const teamA = finalTeams[i]
-      const teamB = finalTeams[topSize - 1 - i]
+    const seedPairs = bracketSeedPairs(topSize)
+    for (let i = 0; i < seedPairs.length; i++) {
+      const [seedA, seedB] = seedPairs[i]
+      const teamA = finalTeams[seedA - 1]
+      const teamB = finalTeams[seedB - 1]
       const match = i + 1
       ;[{ t: teamA, pos: 1 }, { t: teamB, pos: 2 }].forEach(({ t, pos }) => {
         inserts.push({
